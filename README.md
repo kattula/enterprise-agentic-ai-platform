@@ -117,6 +117,56 @@ Architecture decisions are documented in `docs/adr/`.
 
 Week 3 introduces the document ingestion pipeline, document metadata models, parsing and chunking capabilities.
 
+## Week 3 — Enterprise Document Ingestion Pipeline
+
+## Enterprise Document Chunking Engine
+
+The ingestion platform provides a configurable, model-independent document chunking engine designed for enterprise retrieval-augmented generation workflows.
+
+### Supported Strategies
+
+- Fixed-size sliding-window chunking
+- Recursive boundary-aware chunking
+- Sentence-based chunking
+- Section-based chunking
+
+### Key Capabilities
+
+- Strategy and factory design patterns
+- Configurable chunk size and overlap
+- Deterministic chunk generation
+- Character-level source offsets
+- Page and section provenance preservation
+- Document-level resource limits
+- Unit tests and reproducible chunking benchmarks
+- Model-agnostic ingestion architecture
+
+### Default Configuration
+
+| Parameter | Value |
+|---|---|
+| Strategy | Recursive |
+| Maximum chunk size | 1,000 characters |
+| Overlap | 150 characters |
+| Preferred minimum size | 100 characters |
+| Maximum chunks per document | 5,000 |
+
+These defaults represent initial engineering parameters. Retrieval effectiveness will be evaluated and optimized through subsequent RAG experiments.
+
+### Benchmark
+
+```bash
+uv run python scripts/compare_chunking.py
+```
+
+### Unit Tests
+
+```bash
+uv run pytest tests/unit/ingestion/test_chunking.py -v
+```
+
+The chunking engine establishes the foundation for vector retrieval, hybrid search, reranking, citation generation and retrieval evaluation.
+
 ## Author
 
 **Kattula Nethajee**
