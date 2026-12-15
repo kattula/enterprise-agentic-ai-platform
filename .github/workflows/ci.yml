@@ -27,3 +27,47 @@ jobs:
 
       - name: Execute quality checks
         run: bash scripts/check.sh
+  
+  docker-smoke:
+    name: Docker Build and Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs: quality
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg UV_VERSION="$(cat .uv-version)" \
+            -t enterprise-agentic-ai-platform:ci \
+            .
+
+      - name: Start container
+        run: |
+          docker run -d \
+            --name platform-api-ci \
+            -p 127.0.0.1:8000:8000 \
+            enterprise-agentic-ai-platform:ci
+
+      - name: Run API smoke tests
+        run: bash scripts/smoke-test.sh
+
+      - name: Verify non-root user
+        run: |
+          test "$(docker exec platform-api-ci id -u)" -ne 0
+
+      - name: Print container logs
+        if: always()
+        run: docker logs platform-api-ci || true
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f platform-api-ci || true
+    
