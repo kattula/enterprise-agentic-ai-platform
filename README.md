@@ -51,6 +51,72 @@ Architecture documentation and engineering decisions are maintained under `docs/
 
 The platform is being implemented incrementally through a structured 15-week engineering roadmap.
 
+## Week 2 — API & Container Foundation
+
+The Enterprise Agentic AI Platform now includes a modular FastAPI service foundation for future document intelligence, retrieval-augmented generation, knowledge graph and agentic AI capabilities.
+
+### Implemented Capabilities
+
+- Modular FastAPI application architecture
+- Typed, environment-driven configuration
+- Versioned REST API contracts
+- Application lifecycle management
+- Liveness and readiness endpoints
+- OpenAPI and Swagger documentation
+- Unit and integration testing
+- Multi-stage, non-root Docker container
+- Docker Compose orchestration
+- Automated CI quality gates and container smoke tests
+
+### Architecture
+
+The platform follows a modular monolith architecture, separating HTTP interfaces, core platform capabilities and future AI business modules.
+
+### Quick Start
+
+Local development:
+
+```bash
+uv sync --locked
+cp -n .env.example .env
+make dev
+```
+
+Containerized development:
+
+```bash
+make up
+```
+
+API documentation:
+
+http://localhost:8000/docs
+
+### API Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| GET /health/live | Application liveness |
+| GET /health/ready | Application readiness |
+| GET /api/v1/info | Platform metadata |
+| GET /docs | Swagger UI |
+| GET /openapi.json | OpenAPI specification |
+
+### Engineering Quality
+
+```bash
+make quality
+make smoke
+```
+
+### Architecture Decisions
+
+Architecture decisions are documented in `docs/adr/`.
+
+### Upcoming Milestone
+
+Week 3 introduces the document ingestion pipeline, document metadata models, parsing and chunking capabilities.
+
 ## Author
 
 **Kattula Nethajee**
@@ -64,11 +130,3 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 ## License
 
 Apache License 2.0.
-
-
-
-
-
-A production-oriented Enterprise Agentic AI Platform
-covering RAG, GraphRAG, Agentic AI, evaluation,
-security, observability and scalable inference.
