@@ -66,7 +66,8 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 Apache License 2.0.
 
 
-[![CI](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml)
+
+
 
 A production-oriented Enterprise Agentic AI Platform
 covering RAG, GraphRAG, Agentic AI, evaluation,
