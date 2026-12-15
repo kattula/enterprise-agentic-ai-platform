@@ -1,5 +1,6 @@
-# enterprise-agentic-ai-platform
 # Enterprise Agentic AI Platform
+
+[![CI](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml)
 
 A production-oriented enterprise AI engineering reference implementation covering the complete lifecycle of Retrieval-Augmented Generation, GraphRAG, Agentic AI, LLM evaluation, LLMOps, GPU inference and cloud-native deployment.
 
@@ -64,9 +65,9 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 
 Apache License 2.0.
 
-# Enterprise Agentic AI Platform
 
-[![CI](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kattula/enterprise-agentic-ai-platform/actions/workflows/ci.yml)
+
+
 
 A production-oriented Enterprise Agentic AI Platform
 covering RAG, GraphRAG, Agentic AI, evaluation,
