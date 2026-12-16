@@ -55,6 +55,9 @@ RUN groupadd --gid 10001 appuser \
 
 COPY --from=builder /app/.venv /app/.venv
 
+RUN mkdir -p /app/data && chown appuser:appuser /app/data
+ENV INGESTION_DATA_DIR=/app/data
+
 USER appuser
 
 EXPOSE 8000
