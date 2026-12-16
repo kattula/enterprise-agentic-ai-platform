@@ -285,6 +285,39 @@ Production deployment requires verified tenant identity, authorization policies,
 
 The ingestion pipeline provides the foundation for Week 4 vector embeddings and retrieval-augmented generation.
 
+## Enterprise Document Ingestion — v0.3.0
+
+A modular document ingestion subsystem designed as the foundation for enterprise RAG, GraphRAG and agentic AI applications.
+
+### Capabilities
+
+- Multi-format document ingestion: PDF, TXT, Markdown and HTML.
+- Protocol-based parser abstraction and extensible parser registry.
+- Canonical document and chunk data contracts.
+- Configurable fixed-size, recursive, sentence-based and section-based chunking.
+- Page-level and section-level source provenance.
+- SHA-256 content hashing and tenant-scoped deduplication.
+- Document lifecycle management and structured error handling.
+- Persistent local file storage and transactional SQLite metadata storage.
+- FastAPI document upload, metadata retrieval and chunk retrieval endpoints.
+- Automated engineering quality gates and containerized execution.
+
+### Architecture
+
+Document Upload → Validation → Deduplication → Parsing → Normalization → Chunking → Persistence
+
+### Design principles
+
+Modularity, reproducibility, idempotency, source traceability, tenant-aware data ownership and framework-independent ingestion.
+
+### Current limitations
+
+Designed as a local reference implementation. OCR, production authentication, distributed ingestion workers, cloud object storage and vector indexing are planned for subsequent enhancements.
+
+### Next milestone
+
+v0.4.0 — Embedding generation and vector-based RAG.
+
 ## Author
 
 **Kattula Nethajee**
@@ -298,3 +331,8 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 ## License
 
 Apache License 2.0.
+
+## Week 3 — Document ingestion architecture
+
+- [Architecture and design decisions](docs/architecture/document-ingestion.md)
+- Generate local benchmark results: `uv run python scripts/benchmark_ingestion.py --repeats 10`
