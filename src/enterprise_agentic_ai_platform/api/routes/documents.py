@@ -141,6 +141,12 @@ def resolve_upload_type(
     file: UploadFile,
 ) -> tuple[str, str]:
     filename = file.filename or ""
+    if "/" in filename or "\\" in filename or "\x00" in filename:
+        raise ApiError(
+            400,
+            "INVALID_DOCUMENT",
+            "Path-bearing filenames are not allowed.",
+        )
 
     if not filename.strip():
         raise ApiError(

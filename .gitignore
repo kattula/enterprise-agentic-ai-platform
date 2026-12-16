@@ -224,3 +224,11 @@ __marimo__/
 
 # Local ingestion runtime data
 /data/
+
+# Week 3 ingestion runtime files
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite3
+*.sqlite3-*

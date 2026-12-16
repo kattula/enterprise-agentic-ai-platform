@@ -802,3 +802,80 @@ def test_ingestion_metrics(
     assert "ingestion_duration_seconds_bucket" in metrics
     assert "ingestion_chunks_per_document_bucket" in metrics
     assert "ingestion_document_size_bytes_bucket" in metrics
+
+
+@pytest.mark.parametrize(
+    "filename", ["../outside.txt", "nested/report.txt", "..\\outside.txt"]
+)
+def test_day6_unsafe_filename(client: TestClient, filename: str) -> None:
+    response = upload(client, filename=filename)
+    assert_error(response, 400, "INVALID_DOCUMENT")
+
+
+@pytest.mark.parametrize("content", [b"\x00binary", b"text\x00payload"])
+def test_day6_binary_text(client: TestClient, content: bytes) -> None:
+    response = upload(client, content=content)
+    assert_error(response, 400, "INVALID_DOCUMENT")
+
+
+def test_day6_invalid_utf8(client: TestClient) -> None:
+    response = upload(client, content=b"\xff\xfe invalid UTF-8")
+    assert_error(response, 422, "INVALID_TEXT_ENCODING")
+
+
+def test_day6_encrypted_pdf(client: TestClient) -> None:
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.encrypt("test-password")
+    output = BytesIO()
+    writer.write(output)
+    response = upload(
+        client,
+        filename="encrypted.pdf",
+        content_type="application/pdf",
+        content=output.getvalue(),
+    )
+    assert_error(response, 422, "INVALID_PDF")
+
+
+def test_day6_blank_pdf(client: TestClient) -> None:
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    output = BytesIO()
+    writer.write(output)
+    response = upload(
+        client,
+        filename="blank.pdf",
+        content_type="application/pdf",
+        content=output.getvalue(),
+    )
+    assert_error(response, 422, "OCR_REQUIRED")
+
+
+def test_day6_pdf_page_limit(tmp_path: Path) -> None:
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(2):
+        writer.add_blank_page(width=612, height=792)
+    output = BytesIO()
+    writer.write(output)
+    settings = Settings(ingestion_data_dir=tmp_path, ingestion_max_pdf_pages=1)
+    with TestClient(create_app(settings)) as client:
+        response = upload(
+            client,
+            filename="too-many-pages.pdf",
+            content_type="application/pdf",
+            content=output.getvalue(),
+        )
+    assert_error(response, 422, "PDF_PAGE_LIMIT_EXCEEDED")

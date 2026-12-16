@@ -223,6 +223,68 @@ uv run pytest tests/integration/test_document_repository.py -v
 
 The initial implementation uses local filesystem storage and SQLite for a single-host deployment. Distributed ingestion workers, object storage, PostgreSQL, heartbeat-based leases, automated storage reconciliation and versioned document reprocessing are future enhancements.
 
+## Enterprise Document Ingestion API
+
+The platform provides a framework-independent document ingestion pipeline exposed through FastAPI REST endpoints. It integrates document validation, content hashing, tenant-scoped deduplication, parsing, normalization, configurable chunking and transactional persistence.
+
+### Supported Document Formats
+
+- PDF
+- Plain text
+- Markdown
+- HTML
+
+### REST API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/v1/documents` | Upload and ingest a document |
+| GET | `/v1/documents` | List tenant-owned documents |
+| GET | `/v1/documents/{document_id}` | Retrieve document metadata |
+| GET | `/v1/documents/{document_id}/chunks` | Retrieve persisted chunks |
+| GET | `/health/live` | Application liveness |
+| GET | `/health/ready` | Application and ingestion storage readiness |
+| GET | `/metrics` | Prometheus metrics |
+
+### Example Upload
+
+```bash
+curl -X POST "http://localhost:8000/v1/documents" \
+  -H "X-Tenant-ID: tenant-demo" \
+  -F "file=@tests/fixtures/documents/sample.pdf" \
+  -F "chunking_strategy=recursive"
+```
+
+New successful ingestions return HTTP 201. Completed duplicate documents with matching processing configurations return HTTP 200.
+
+### Enterprise Capabilities
+
+- Framework-independent ingestion orchestration.
+- Configurable ingestion and chunking resource limits.
+- Tenant-scoped document and chunk retrieval.
+- Paginated API responses.
+- Race-safe content deduplication.
+- Atomic chunk persistence and lifecycle management.
+- Structured HTTP errors and request correlation IDs.
+- Operational logging and Prometheus metrics.
+- Storage-aware readiness checks.
+- Persistent Docker volume support.
+- End-to-end API integration tests.
+
+### Run Integration Tests
+
+```bash
+uv run pytest tests/integration/test_documents_api.py -v
+```
+
+### Security and Deployment Scope
+
+The current implementation is a single-host development architecture. The `X-Tenant-ID` header demonstrates tenant-scoped data access but does not provide authentication or authorization.
+
+Production deployment requires verified tenant identity, authorization policies, request limits, parser isolation, malware scanning, distributed ingestion processing and enterprise storage services.
+
+The ingestion pipeline provides the foundation for Week 4 vector embeddings and retrieval-augmented generation.
+
 ## Author
 
 **Kattula Nethajee**
