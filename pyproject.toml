@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "fastapi>=0.168.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pypdf>=7.4.0",
     "uvicorn[standard]>=0.57.0",
 ]
 
