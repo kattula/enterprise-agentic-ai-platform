@@ -10,6 +10,15 @@ def utc_timestamp() -> str:
 class IngestionConflict(RuntimeError):
     """An ingestion operation conflicts with current state."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "INGESTION_CONFLICT",
+    ) -> None:
+        self.code = code
+        super().__init__(message)
+
 
 class DocumentNotFound(LookupError):
     """Document does not exist in the specified tenant."""
@@ -78,6 +87,8 @@ class FileStorage(Protocol):
         content: bytes,
     ) -> str: ...
 
+    def check_ready(self) -> None: ...
+
 
 class DocumentRepository(Protocol):
     def reserve(
@@ -106,6 +117,8 @@ class DocumentRepository(Protocol):
         document_id: str,
         attempt: int,
         chunks: list[ChunkRecord],
+        *,
+        page_count: int | None = None,
     ) -> DocumentRecord: ...
 
     def mark_failed(
@@ -121,3 +134,28 @@ class DocumentRepository(Protocol):
         tenant_id: str,
         document_id: str,
     ) -> list[ChunkRecord]: ...
+
+    def list_documents(
+        self,
+        tenant_id: str,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[DocumentRecord]: ...
+
+    def list_chunks_page(
+        self,
+        tenant_id: str,
+        document_id: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[ChunkRecord]: ...
+
+    def count_chunks(
+        self,
+        tenant_id: str,
+        document_id: str,
+    ) -> int: ...
+
+    def check_ready(self) -> None: ...

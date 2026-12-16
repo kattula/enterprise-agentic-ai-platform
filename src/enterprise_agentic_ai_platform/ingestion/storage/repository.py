@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
@@ -25,8 +26,17 @@ RETRYABLE_ERRORS = frozenset({"storage_io", "database_busy"})
 
 
 class SQLiteDocumentRepository:
-    def __init__(self, database_path: Path) -> None:
+    def __init__(
+        self,
+        database_path: Path,
+        *,
+        max_retries: int = 2,
+    ) -> None:
+        if max_retries < 0:
+            raise ValueError("Invalid retry limit")
+
         self.database_path = database_path
+        self.max_attempts = 1 + max_retries
 
         self.database_path.parent.mkdir(
             parents=True,
@@ -283,7 +293,7 @@ class SQLiteDocumentRepository:
                 document_id,
             )
 
-            if record.attempt_count >= MAX_INGESTION_ATTEMPTS:
+            if record.attempt_count >= self.max_attempts:
                 raise IngestionConflict("Ingestion attempt limit exceeded")
 
             if not recovery:
@@ -348,6 +358,8 @@ class SQLiteDocumentRepository:
         document_id: str,
         attempt: int,
         chunks: list[ChunkRecord],
+        *,
+        page_count: int | None = None,
     ) -> DocumentRecord:
         if not chunks:
             raise ValueError("Cannot persist empty chunks")
@@ -410,11 +422,16 @@ class SQLiteDocumentRepository:
                 [asdict(chunk) for chunk in chunks],
             )
 
+            metadata = json.loads(record.metadata_json)
+            metadata["chunk_count"] = len(chunks)
+            metadata["page_count"] = page_count
+
             cursor = connection.execute(
                 """
                 UPDATE documents
                 SET status = 'completed',
                     error_code = NULL,
+                    metadata_json = ?,
                     updated_at = ?
                 WHERE tenant_id = ?
                   AND document_id = ?
@@ -422,6 +439,7 @@ class SQLiteDocumentRepository:
                   AND attempt_count = ?
                 """,
                 (
+                    json.dumps(metadata),
                     utc_timestamp(),
                     tenant_id,
                     document_id,
@@ -509,3 +527,122 @@ class SQLiteDocumentRepository:
             return [ChunkRecord(**dict(row)) for row in rows]
 
         return self._transaction(query)
+
+    @staticmethod
+    def _validate_pagination(
+        limit: int,
+        offset: int,
+    ) -> None:
+        if not 1 <= limit <= 201:
+            raise ValueError("Invalid pagination limit")
+
+        if offset < 0:
+            raise ValueError("Invalid pagination offset")
+
+    def list_documents(
+        self,
+        tenant_id: str,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[DocumentRecord]:
+        self._validate_pagination(limit, offset)
+
+        def query(
+            connection: sqlite3.Connection,
+        ) -> list[DocumentRecord]:
+            rows = connection.execute(
+                """
+                SELECT *
+                FROM documents
+                WHERE tenant_id = ?
+                ORDER BY created_at DESC, document_id DESC
+                LIMIT ? OFFSET ?
+                """,
+                (tenant_id, limit, offset),
+            ).fetchall()
+
+            return [DocumentRecord(**dict(row)) for row in rows]
+
+        return self._transaction(query)
+
+    def list_chunks_page(
+        self,
+        tenant_id: str,
+        document_id: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[ChunkRecord]:
+        self._validate_pagination(limit, offset)
+
+        def query(
+            connection: sqlite3.Connection,
+        ) -> list[ChunkRecord]:
+            document = self._require(
+                connection,
+                tenant_id,
+                document_id,
+            )
+
+            if document.status != "completed":
+                raise IngestionConflict("Document chunks are not available")
+
+            rows = connection.execute(
+                """
+                SELECT *
+                FROM chunks
+                WHERE tenant_id = ?
+                  AND document_id = ?
+                ORDER BY chunk_index
+                LIMIT ? OFFSET ?
+                """,
+                (
+                    tenant_id,
+                    document_id,
+                    limit,
+                    offset,
+                ),
+            ).fetchall()
+
+            return [ChunkRecord(**dict(row)) for row in rows]
+
+        return self._transaction(query)
+
+    def count_chunks(
+        self,
+        tenant_id: str,
+        document_id: str,
+    ) -> int:
+        def query(
+            connection: sqlite3.Connection,
+        ) -> int:
+            self._require(
+                connection,
+                tenant_id,
+                document_id,
+            )
+
+            row = connection.execute(
+                """
+                SELECT COUNT(*)
+                FROM chunks
+                WHERE tenant_id = ?
+                  AND document_id = ?
+                """,
+                (tenant_id, document_id),
+            ).fetchone()
+
+            return int(row[0])
+
+        return self._transaction(query)
+
+    def check_ready(self) -> None:
+        def probe(
+            connection: sqlite3.Connection,
+        ) -> None:
+            connection.execute("SELECT document_id FROM documents LIMIT 0")
+
+            connection.execute("SELECT chunk_id FROM chunks LIMIT 0")
+
+        self._transaction(probe, write=True)

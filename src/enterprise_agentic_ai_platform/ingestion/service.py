@@ -3,10 +3,15 @@ import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import timedelta
+from io import BytesIO
 from uuid import uuid4
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 from .chunking import (
     ChunkingConfig,
+    ChunkLimitExceeded,
     SourceBlock,
     chunk_document,
 )
@@ -69,6 +74,33 @@ def classify_error(error: Exception) -> str:
     return "ingestion_error"
 
 
+def inspect_pdf(
+    content: bytes,
+    max_pages: int,
+) -> int:
+    try:
+        reader = PdfReader(
+            BytesIO(content),
+            strict=True,
+        )
+
+        if reader.is_encrypted:
+            raise PermanentIngestionError("encrypted_pdf")
+
+        page_count = len(reader.pages)
+
+    except (PdfReadError, EOFError) as error:
+        raise PermanentIngestionError("corrupt_pdf") from error
+
+    if page_count == 0:
+        raise PermanentIngestionError("empty_document")
+
+    if page_count > max_pages:
+        raise PermanentIngestionError("pdf_page_limit_exceeded")
+
+    return page_count
+
+
 class IngestionService:
     def __init__(
         self,
@@ -78,6 +110,8 @@ class IngestionService:
         *,
         parser_version: str = PARSER_VERSION,
         chunker_version: str = CHUNKER_VERSION,
+        max_upload_bytes: int = MAX_UPLOAD_BYTES,
+        max_pdf_pages: int = 200,
     ) -> None:
         self.repository = repository
         self.storage = storage
@@ -85,8 +119,14 @@ class IngestionService:
         self.parser_version = parser_version
         self.chunker_version = chunker_version
 
-    @staticmethod
+        if max_upload_bytes <= 0 or max_pdf_pages <= 0:
+            raise ValueError("Invalid ingestion limits")
+
+        self.max_upload_bytes = max_upload_bytes
+        self.max_pdf_pages = max_pdf_pages
+
     def validate_upload(
+        self,
         tenant_id: str,
         filename: str,
         content_type: str,
@@ -103,7 +143,7 @@ class IngestionService:
         if not content:
             raise PermanentIngestionError("empty_document")
 
-        if len(content) > MAX_UPLOAD_BYTES:
+        if len(content) > self.max_upload_bytes:
             raise PermanentIngestionError("upload_size_exceeded")
 
     def ingest(
@@ -165,7 +205,8 @@ class IngestionService:
                 or record.content_type != content_type
             ):
                 raise IngestionConflict(
-                    "Existing document uses a different processing configuration"
+                    "Existing document uses a different processing configuration",
+                    code="CHUNK_CONFIGURATION_CONFLICT",
                 )
 
             if record.status == "completed":
@@ -175,8 +216,15 @@ class IngestionService:
                 )
 
             if not recover:
+                code = (
+                    "INGESTION_IN_PROGRESS"
+                    if record.status in ("received", "processing")
+                    else "DOCUMENT_PREVIOUSLY_FAILED"
+                )
+
                 raise IngestionConflict(
-                    f"Document already exists with status={record.status}"
+                    "Existing document cannot be ingested again",
+                    code=code,
                 )
 
         # New ingestion or explicitly authorized recovery.
@@ -205,6 +253,13 @@ class IngestionService:
 
             # 2. Parse and normalize.
 
+            page_count: int | None = None
+            if content_type == "application/pdf":
+                page_count = inspect_pdf(
+                    content,
+                    self.max_pdf_pages,
+                )
+
             blocks = list(self.parser(content, content_type))
 
             if not blocks or not any(block.text.strip() for block in blocks):
@@ -219,10 +274,13 @@ class IngestionService:
 
             # 3. Reuse the Day 3 chunking engine.
 
-            spans = chunk_document(
-                blocks,
-                config,
-            )
+            try:
+                spans = chunk_document(
+                    blocks,
+                    config,
+                )
+            except ChunkLimitExceeded as error:
+                raise PermanentIngestionError("chunk_limit_exceeded") from error
 
             # 4. Convert spans into persistence records.
 
@@ -248,10 +306,7 @@ class IngestionService:
             # 5. Atomically persist chunks and complete.
 
             completed = self.repository.complete(
-                tenant_id,
-                claimed.document_id,
-                attempt,
-                chunks,
+                tenant_id, claimed.document_id, attempt, chunks, page_count=page_count
             )
 
             return IngestionResult(

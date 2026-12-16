@@ -1,4 +1,5 @@
 from .base import BaseChunker, Chunk
+from .base import ChunkLimitExceeded as ChunkLimitExceeded
 from .config import ChunkingConfig, StrategyName
 from .factory import ChunkerFactory
 from .provenance import (
@@ -15,6 +16,7 @@ from .strategies import (
 )
 
 __all__ = [
+    "ChunkLimitExceeded",
     "BaseChunker",
     "Chunk",
     "ChunkingConfig",

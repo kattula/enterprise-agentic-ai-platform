@@ -22,12 +22,16 @@ class BaseChunker(ABC):
         end: int,
     ) -> None:
         if len(chunks) >= self.config.max_chunks_per_document:
-            raise ValueError("Maximum chunk count exceeded")
+            raise ChunkLimitExceeded("Maximum chunk count exceeded")
 
         if not 0 <= start < end <= len(text):
             raise ValueError("Invalid chunk offsets")
 
         if end - start > self.config.chunk_size:
-            raise ValueError("Maximum chunk size exceeded")
+            raise ChunkLimitExceeded("Maximum chunk size exceeded")
 
         chunks.append((text[start:end], start, end))
+
+
+class ChunkLimitExceeded(ValueError):
+    """Document exceeds the configured chunk limit."""

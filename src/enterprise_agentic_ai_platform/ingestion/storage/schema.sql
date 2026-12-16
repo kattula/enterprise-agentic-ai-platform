@@ -76,3 +76,10 @@ ON documents(tenant_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_chunks_tenant_document
 ON chunks(tenant_id, document_id);
+
+CREATE INDEX IF NOT EXISTS idx_documents_tenant_created
+ON documents (
+    tenant_id,
+    created_at DESC,
+    document_id DESC
+);

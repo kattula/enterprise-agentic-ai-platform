@@ -2,6 +2,7 @@ from bisect import bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from .base import ChunkLimitExceeded
 from .config import ChunkingConfig
 from .factory import ChunkerFactory
 from .strategies import section_ranges
@@ -43,7 +44,7 @@ def chunk_document(
 
         for text, start, end in chunker.split(block.text):
             if len(results) >= config.max_chunks_per_document:
-                raise ValueError("Maximum document chunk count exceeded")
+                raise ChunkLimitExceeded("Maximum document chunk count exceeded")
 
             section = block.section
 

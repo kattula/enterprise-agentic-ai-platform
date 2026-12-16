@@ -106,3 +106,18 @@ class LocalFileStorage:
         )
 
         return (self.root / uri).read_bytes()
+
+    def check_ready(self) -> None:
+        raw_directory = self.root / "raw"
+
+        raw_directory.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        with NamedTemporaryFile(
+            dir=raw_directory,
+            prefix=".readiness-",
+        ) as probe:
+            probe.write(b"ready")
+            probe.flush()
