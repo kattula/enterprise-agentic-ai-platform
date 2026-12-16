@@ -167,6 +167,62 @@ uv run pytest tests/unit/ingestion/test_chunking.py -v
 
 The chunking engine establishes the foundation for vector retrieval, hybrid search, reranking, citation generation and retrieval evaluation.
 
+## Enterprise Document Persistence and Ingestion Lifecycle
+
+The platform implements a persistent, tenant-aware document ingestion layer with race-safe deduplication, transactional chunk persistence and controlled failure recovery.
+
+### Storage Architecture
+
+| Component | Responsibility |
+|---|---|
+| LocalFileStorage | Original uploaded document persistence |
+| SQLiteDocumentRepository | Document metadata, lifecycle state and chunks |
+| IngestionService | Validation, deduplication and processing orchestration |
+| Chunking Engine | Configurable, provenance-aware document chunking |
+
+Storage implementations are replaceable through Python protocols, enabling future migration to Azure Blob Storage, Amazon S3 and PostgreSQL.
+
+### Enterprise Capabilities
+
+- SHA-256 content hashing using original uploaded bytes.
+- Tenant-scoped document deduplication.
+- Database-enforced uniqueness for concurrent submissions.
+- Atomic chunk persistence and document completion.
+- Explicit ingestion lifecycle state management.
+- Bounded database lock retries.
+- Controlled recovery of failed and stale ingestion attempts.
+- Attempt fencing to prevent obsolete workers from modifying newer ingestion attempts.
+- Parser and chunker version tracking.
+- Secure application-generated file paths.
+- Persistent page, section and character-offset metadata.
+
+### Ingestion Lifecycle
+
+`received → processing → completed`
+
+Unsuccessful ingestion attempts transition to `failed`. Eligible failures and stale processing records may be recovered through an explicit retry operation.
+
+### Initial Engineering Limits
+
+| Parameter | Default |
+|---|---|
+| Upload size | 10 MiB |
+| Maximum PDF pages | 200, enforced by PDF parser |
+| Maximum chunks | 5,000 per document |
+| Stale processing threshold | 30 minutes |
+| Maximum ingestion attempts | 3 |
+| Database transaction attempts | 4 |
+
+### Integration Tests
+
+```bash
+uv run pytest tests/integration/test_document_repository.py -v
+```
+
+### Current Scope
+
+The initial implementation uses local filesystem storage and SQLite for a single-host deployment. Distributed ingestion workers, object storage, PostgreSQL, heartbeat-based leases, automated storage reconciliation and versioned document reprocessing are future enhancements.
+
 ## Author
 
 **Kattula Nethajee**
