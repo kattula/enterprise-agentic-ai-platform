@@ -1,0 +1,57 @@
+Document size: 15071 characters
+Chunk size: 1000
+Overlap: 150
+
+=============================================
+strategy              : fixed
+chunks                : 18
+minimum               : 621
+maximum               : 1000
+average               : 978.94
+median                : 1000.0
+repeated_chars        : 2550
+overlap_pct           : 16.92
+coverage_pct          : 100.0
+sentence_end_pct      : 5.56
+heading_start_pct     : 25.0
+time_ms               : 0.007
+=============================================
+strategy              : recursive
+chunks                : 20
+minimum               : 398
+maximum               : 989
+average               : 896.05
+median                : 903.0
+repeated_chars        : 2850
+overlap_pct           : 18.91
+coverage_pct          : 100.0
+sentence_end_pct      : 95.0
+heading_start_pct     : 25.0
+time_ms               : 0.689
+=============================================
+strategy              : sentence
+chunks                : 18
+minimum               : 623
+maximum               : 1000
+average               : 956.28
+median                : 979.0
+repeated_chars        : 2142
+overlap_pct           : 14.21
+coverage_pct          : 100.0
+sentence_end_pct      : 100.0
+heading_start_pct     : 25.0
+time_ms               : 0.643
+=============================================
+strategy              : section
+chunks                : 21
+minimum               : 263
+maximum               : 955
+average               : 839.1
+median                : 900
+repeated_chars        : 2550
+overlap_pct           : 16.92
+coverage_pct          : 100.0
+sentence_end_pct      : 100.0
+heading_start_pct     : 100.0
+time_ms               : 0.786
+=============================================

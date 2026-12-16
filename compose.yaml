@@ -14,7 +14,16 @@ services:
     env_file:
       - .env
 
+    environment:
+      INGESTION_DATA_DIR: /app/data
+
+    volumes:
+      - ingestion-data:/app/data
+
     restart: unless-stopped
 
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  ingestion-data:

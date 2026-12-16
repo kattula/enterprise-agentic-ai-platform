@@ -117,6 +117,207 @@ Architecture decisions are documented in `docs/adr/`.
 
 Week 3 introduces the document ingestion pipeline, document metadata models, parsing and chunking capabilities.
 
+## Week 3 — Enterprise Document Ingestion Pipeline
+
+## Enterprise Document Chunking Engine
+
+The ingestion platform provides a configurable, model-independent document chunking engine designed for enterprise retrieval-augmented generation workflows.
+
+### Supported Strategies
+
+- Fixed-size sliding-window chunking
+- Recursive boundary-aware chunking
+- Sentence-based chunking
+- Section-based chunking
+
+### Key Capabilities
+
+- Strategy and factory design patterns
+- Configurable chunk size and overlap
+- Deterministic chunk generation
+- Character-level source offsets
+- Page and section provenance preservation
+- Document-level resource limits
+- Unit tests and reproducible chunking benchmarks
+- Model-agnostic ingestion architecture
+
+### Default Configuration
+
+| Parameter | Value |
+|---|---|
+| Strategy | Recursive |
+| Maximum chunk size | 1,000 characters |
+| Overlap | 150 characters |
+| Preferred minimum size | 100 characters |
+| Maximum chunks per document | 5,000 |
+
+These defaults represent initial engineering parameters. Retrieval effectiveness will be evaluated and optimized through subsequent RAG experiments.
+
+### Benchmark
+
+```bash
+uv run python scripts/compare_chunking.py
+```
+
+### Unit Tests
+
+```bash
+uv run pytest tests/unit/ingestion/test_chunking.py -v
+```
+
+The chunking engine establishes the foundation for vector retrieval, hybrid search, reranking, citation generation and retrieval evaluation.
+
+## Enterprise Document Persistence and Ingestion Lifecycle
+
+The platform implements a persistent, tenant-aware document ingestion layer with race-safe deduplication, transactional chunk persistence and controlled failure recovery.
+
+### Storage Architecture
+
+| Component | Responsibility |
+|---|---|
+| LocalFileStorage | Original uploaded document persistence |
+| SQLiteDocumentRepository | Document metadata, lifecycle state and chunks |
+| IngestionService | Validation, deduplication and processing orchestration |
+| Chunking Engine | Configurable, provenance-aware document chunking |
+
+Storage implementations are replaceable through Python protocols, enabling future migration to Azure Blob Storage, Amazon S3 and PostgreSQL.
+
+### Enterprise Capabilities
+
+- SHA-256 content hashing using original uploaded bytes.
+- Tenant-scoped document deduplication.
+- Database-enforced uniqueness for concurrent submissions.
+- Atomic chunk persistence and document completion.
+- Explicit ingestion lifecycle state management.
+- Bounded database lock retries.
+- Controlled recovery of failed and stale ingestion attempts.
+- Attempt fencing to prevent obsolete workers from modifying newer ingestion attempts.
+- Parser and chunker version tracking.
+- Secure application-generated file paths.
+- Persistent page, section and character-offset metadata.
+
+### Ingestion Lifecycle
+
+`received → processing → completed`
+
+Unsuccessful ingestion attempts transition to `failed`. Eligible failures and stale processing records may be recovered through an explicit retry operation.
+
+### Initial Engineering Limits
+
+| Parameter | Default |
+|---|---|
+| Upload size | 10 MiB |
+| Maximum PDF pages | 200, enforced by PDF parser |
+| Maximum chunks | 5,000 per document |
+| Stale processing threshold | 30 minutes |
+| Maximum ingestion attempts | 3 |
+| Database transaction attempts | 4 |
+
+### Integration Tests
+
+```bash
+uv run pytest tests/integration/test_document_repository.py -v
+```
+
+### Current Scope
+
+The initial implementation uses local filesystem storage and SQLite for a single-host deployment. Distributed ingestion workers, object storage, PostgreSQL, heartbeat-based leases, automated storage reconciliation and versioned document reprocessing are future enhancements.
+
+## Enterprise Document Ingestion API
+
+The platform provides a framework-independent document ingestion pipeline exposed through FastAPI REST endpoints. It integrates document validation, content hashing, tenant-scoped deduplication, parsing, normalization, configurable chunking and transactional persistence.
+
+### Supported Document Formats
+
+- PDF
+- Plain text
+- Markdown
+- HTML
+
+### REST API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/v1/documents` | Upload and ingest a document |
+| GET | `/v1/documents` | List tenant-owned documents |
+| GET | `/v1/documents/{document_id}` | Retrieve document metadata |
+| GET | `/v1/documents/{document_id}/chunks` | Retrieve persisted chunks |
+| GET | `/health/live` | Application liveness |
+| GET | `/health/ready` | Application and ingestion storage readiness |
+| GET | `/metrics` | Prometheus metrics |
+
+### Example Upload
+
+```bash
+curl -X POST "http://localhost:8000/v1/documents" \
+  -H "X-Tenant-ID: tenant-demo" \
+  -F "file=@tests/fixtures/documents/sample.pdf" \
+  -F "chunking_strategy=recursive"
+```
+
+New successful ingestions return HTTP 201. Completed duplicate documents with matching processing configurations return HTTP 200.
+
+### Enterprise Capabilities
+
+- Framework-independent ingestion orchestration.
+- Configurable ingestion and chunking resource limits.
+- Tenant-scoped document and chunk retrieval.
+- Paginated API responses.
+- Race-safe content deduplication.
+- Atomic chunk persistence and lifecycle management.
+- Structured HTTP errors and request correlation IDs.
+- Operational logging and Prometheus metrics.
+- Storage-aware readiness checks.
+- Persistent Docker volume support.
+- End-to-end API integration tests.
+
+### Run Integration Tests
+
+```bash
+uv run pytest tests/integration/test_documents_api.py -v
+```
+
+### Security and Deployment Scope
+
+The current implementation is a single-host development architecture. The `X-Tenant-ID` header demonstrates tenant-scoped data access but does not provide authentication or authorization.
+
+Production deployment requires verified tenant identity, authorization policies, request limits, parser isolation, malware scanning, distributed ingestion processing and enterprise storage services.
+
+The ingestion pipeline provides the foundation for Week 4 vector embeddings and retrieval-augmented generation.
+
+## Enterprise Document Ingestion — v0.3.0
+
+A modular document ingestion subsystem designed as the foundation for enterprise RAG, GraphRAG and agentic AI applications.
+
+### Capabilities
+
+- Multi-format document ingestion: PDF, TXT, Markdown and HTML.
+- Protocol-based parser abstraction and extensible parser registry.
+- Canonical document and chunk data contracts.
+- Configurable fixed-size, recursive, sentence-based and section-based chunking.
+- Page-level and section-level source provenance.
+- SHA-256 content hashing and tenant-scoped deduplication.
+- Document lifecycle management and structured error handling.
+- Persistent local file storage and transactional SQLite metadata storage.
+- FastAPI document upload, metadata retrieval and chunk retrieval endpoints.
+- Automated engineering quality gates and containerized execution.
+
+### Architecture
+
+Document Upload → Validation → Deduplication → Parsing → Normalization → Chunking → Persistence
+
+### Design principles
+
+Modularity, reproducibility, idempotency, source traceability, tenant-aware data ownership and framework-independent ingestion.
+
+### Current limitations
+
+Designed as a local reference implementation. OCR, production authentication, distributed ingestion workers, cloud object storage and vector indexing are planned for subsequent enhancements.
+
+### Next milestone
+
+v0.4.0 — Embedding generation and vector-based RAG.
+
 ## Author
 
 **Kattula Nethajee**
@@ -130,3 +331,8 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 ## License
 
 Apache License 2.0.
+
+## Week 3 — Document ingestion architecture
+
+- [Architecture and design decisions](docs/architecture/document-ingestion.md)
+- Generate local benchmark results: `uv run python scripts/benchmark_ingestion.py --repeats 10`

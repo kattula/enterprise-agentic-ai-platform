@@ -2,6 +2,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from ..ingestion.pipeline import IngestionPipeline
 
 router = APIRouter(
     prefix="/health",
@@ -28,8 +31,60 @@ async def readiness(
     response: Response,
 ) -> HealthResponse:
 
-    if not getattr(request.app.state, "ready", False):
+    if not await run_in_threadpool(_week3_storage_ready, request):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return HealthResponse(status="not_ready")
 
     return HealthResponse(status="ready")
+
+
+def ingestion_is_ready(
+    request: Request,
+) -> bool:
+    if not getattr(
+        request.app.state,
+        "ready",
+        False,
+    ):
+        return False
+
+    pipeline = getattr(
+        request.app.state,
+        "ingestion_pipeline",
+        None,
+    )
+
+    if not isinstance(
+        pipeline,
+        IngestionPipeline,
+    ):
+        return False
+
+    try:
+        pipeline.check_ready()
+
+    except Exception:
+        return False
+
+    return True
+
+
+def _week3_storage_ready(request: Request) -> bool:
+    if not getattr(request.app.state, "ready", False):
+        return False
+
+    pipeline = getattr(
+        request.app.state,
+        "ingestion_pipeline",
+        None,
+    )
+
+    if pipeline is None:
+        return False
+
+    try:
+        pipeline.check_ready()
+    except Exception:
+        return False
+
+    return True
