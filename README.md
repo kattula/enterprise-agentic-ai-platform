@@ -465,6 +465,25 @@ baseline path. Give distinct hardware environments distinct labels.
 Live timing gates default off. Any scope violation fails the evaluation.
 Only promote reviewed passing runs with compatible data and settings.
 
+## Week 7 — Knowledge Graph
+
+Rule-based entity extraction and relationship extraction feed tenant-aware
+graph persistence in Neo4j. Cypher traversal links facts back to source chunks.
+[Architecture and queries](docs/architecture/knowledge-graph.md) cover the
+data model and future Week 8 GraphRAG integration.
+
+For a fresh local demo, use the example password below or set the Neo4j
+variables from `.env.example` in your existing `.env`.
+
+```bash
+export NEO4J_PASSWORD=portfolio123
+docker compose -f docker-compose.kg.yml up -d --wait
+uv run --locked python scripts/seed_knowledge_graph.py
+```
+
+Open [Neo4j Browser](http://localhost:7474) as `neo4j`. Stop the demo with
+`docker compose -f docker-compose.kg.yml down`. The named volume retains data.
+
 ## Author
 
 **Kattula Nethajee**

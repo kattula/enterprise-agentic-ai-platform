@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(
         32, gt=0, le=256, validation_alias="embedding_batch_size"
     )
+    neo4j_uri: str = Field("bolt://localhost:7687", validation_alias="neo4j_uri")
+    neo4j_username: str = Field("neo4j", validation_alias="neo4j_username")
+    neo4j_password: SecretStr | None = Field(None, validation_alias="neo4j_password")
+    neo4j_database: str = Field("neo4j", validation_alias="neo4j_database")
+
     qdrant_url: str = Field(
         "http://localhost:6333",
         validation_alias=AliasChoices("qdrant_url", "APP_QDRANT_URL"),
