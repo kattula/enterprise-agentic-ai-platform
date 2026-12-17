@@ -83,3 +83,10 @@ ON documents (
     created_at DESC,
     document_id DESC
 );
+
+CREATE TABLE IF NOT EXISTS bm25_tokens (
+    chunk_id TEXT PRIMARY KEY REFERENCES chunks(chunk_id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    text_hash TEXT NOT NULL,
+    tokens_json TEXT NOT NULL
+);

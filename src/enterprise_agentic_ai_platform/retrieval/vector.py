@@ -1,12 +1,14 @@
 from dataclasses import dataclass
-from typing import Protocol
 
 from qdrant_client import QdrantClient, models
 
 from ..core.config import Settings
 from ..embeddings.contracts import EmbeddingProvider
 from ..ingestion.storage import ChunkRecord
-from ..ingestion.storage.local import validate_tenant_id
+from .contracts import NO_FILTERS, validate_request
+from .contracts import Filters as Filters
+from .contracts import Hit as Hit
+from .contracts import Retriever as Retriever
 
 
 def validate_collection(client: QdrantClient, collection: str) -> None:
@@ -41,40 +43,37 @@ def ensure_collection(client: QdrantClient, collection: str) -> None:
     )
 
 
-@dataclass(frozen=True)
-class Hit:
-    chunk: ChunkRecord
-    score: float
-
-
-class Retriever(Protocol):
-    def retrieve(self, tenant_id: str, question: str, top_k: int) -> list[Hit]: ...
-
-
 @dataclass
 class QdrantRetriever:
     client: QdrantClient
     embeddings: EmbeddingProvider
     settings: Settings
 
-    def retrieve(self, tenant_id: str, question: str, top_k: int) -> list[Hit]:
-        validate_tenant_id(tenant_id)
-        if not 1 <= top_k <= self.settings.rag_max_top_k:
-            raise ValueError("Invalid top k")
+    def retrieve(
+        self,
+        tenant_id: str,
+        question: str,
+        top_k: int = 20,
+        *,
+        filters: Filters = NO_FILTERS,
+    ) -> list[Hit]:
+        validate_request(tenant_id, top_k)
+        if not question.strip():
+            return []
         collection = self.settings.qdrant_collection
         validate_collection(self.client, collection)
+        conditions = dict(
+            filters.model_dump(exclude_none=True),
+            tenant_id=tenant_id,
+            embedding_model=self.settings.embedding_model,
+        )
         result = self.client.query_points(
             collection,
             query=self.embeddings.embed_query(question),
             query_filter=models.Filter(
                 must=[
-                    models.FieldCondition(
-                        key="tenant_id", match=models.MatchValue(value=tenant_id)
-                    ),
-                    models.FieldCondition(
-                        key="embedding_model",
-                        match=models.MatchValue(value=self.settings.embedding_model),
-                    ),
+                    models.FieldCondition(key=key, match=models.MatchValue(value=value))
+                    for key, value in conditions.items()
                 ]
             ),
             limit=top_k,
@@ -82,13 +81,27 @@ class QdrantRetriever:
             with_payload=True,
             with_vectors=False,
         )
-        hits = []
-        for point in result.points:
+        hits: list[Hit] = []
+        seen: set[str] = set()
+        for point in sorted(
+            result.points,
+            key=lambda p: (-p.score, (p.payload or {}).get("chunk_id", "")),
+        ):
             payload = dict(point.payload or {})
-            if (
-                payload.get("tenant_id") != tenant_id
-                or payload.pop("embedding_model") != self.settings.embedding_model
-            ):
+            if any(payload.get(k) != v for k, v in conditions.items()):
                 raise ValueError("Unexpected retrieval payload")
-            hits.append(Hit(ChunkRecord(**payload), point.score))
+            del payload["embedding_model"]
+            chunk = ChunkRecord(**payload)
+            if chunk.chunk_id not in seen:
+                seen.add(chunk.chunk_id)
+                rank = len(hits) + 1
+                hits.append(
+                    Hit(
+                        chunk,
+                        point.score,
+                        rank,
+                        dense_rank=rank,
+                        dense_score=point.score,
+                    )
+                )
         return hits

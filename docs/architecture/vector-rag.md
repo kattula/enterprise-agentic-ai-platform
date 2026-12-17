@@ -34,3 +34,8 @@ Errors include a request ID. Health and readiness retain their Week 3 scope. The
 Use synthetic data on loopback. Anyone with access can choose another demo tenant. Qdrant stores plaintext excerpts and has no authentication in this Compose setup. Keep both services private. The staging and production routes deny tenant operations until a trusted identity dependency is available. An external LLM receives selected text and questions. Configure only an approved endpoint and supply credentials through the environment.
 
 See [ADR 0006](../adr/0006-vector-index.md) and [ADR 0007](../adr/0007-grounded-query.md).
+
+## Week 5 extensions
+
+Dense retrieval remains the default. See [hybrid retrieval](hybrid-retrieval.md)
+for optional modes, BM25 refresh, debug output and score interpretation.

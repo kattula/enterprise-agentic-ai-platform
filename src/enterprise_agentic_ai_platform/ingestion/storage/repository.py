@@ -665,3 +665,37 @@ class SQLiteDocumentRepository:
             return [ChunkRecord(**dict(row)) for row in rows]
 
         return self._transaction(query)
+
+    def cache_tokens(
+        self, tenant_id: str, version: int, rows: list[tuple[str, str, str]]
+    ) -> None:
+        def write(connection: sqlite3.Connection) -> None:
+            connection.executemany(
+                """
+                INSERT OR REPLACE INTO bm25_tokens
+                SELECT chunk_id, ?, ?, ? FROM chunks WHERE tenant_id=? AND chunk_id=?
+                """,
+                [
+                    (version, digest, tokens, tenant_id, key)
+                    for key, digest, tokens in rows
+                ],
+            )
+
+        self._transaction(write, write=True)
+
+    def cached_tokens(
+        self, tenant_id: str, version: int, keys: list[str]
+    ) -> dict[str, tuple[str, str]]:
+        def read(connection: sqlite3.Connection) -> dict[str, tuple[str, str]]:
+            placeholders = ",".join("?" for _ in keys)
+            rows = connection.execute(
+                f"""
+                SELECT chunk_id,text_hash,tokens_json FROM bm25_tokens
+                JOIN chunks USING (chunk_id)
+                WHERE tenant_id=? AND version=? AND chunk_id IN ({placeholders})
+                """,
+                (tenant_id, version, *keys),
+            )
+            return {key: (digest, tokens) for key, digest, tokens in rows}
+
+        return self._transaction(read)

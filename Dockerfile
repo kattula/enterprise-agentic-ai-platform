@@ -54,6 +54,7 @@ RUN groupadd --gid 10001 appuser \
        --create-home appuser
 
 COPY --from=builder /app/.venv /app/.venv
+COPY scripts/index_chunks.py /app/scripts/index_chunks.py
 
 RUN mkdir -p /app/data && chown appuser:appuser /app/data
 ENV INGESTION_DATA_DIR=/app/data

@@ -7,6 +7,7 @@ from ..core.config import Settings
 from ..embeddings.contracts import EmbeddingProvider
 from ..ingestion.storage import SQLiteDocumentRepository
 from ..ingestion.storage.local import validate_tenant_id
+from .bm25 import refresh_tokens
 from .vector import ensure_collection
 
 
@@ -49,6 +50,7 @@ def index_completed(
             for c, v in zip(chunks, vectors, strict=True)
         ]
         client.upsert(collection, points=points, wait=True)
+        refresh_tokens(repository, tenant_id, chunks)
         after = chunks[-1].chunk_id
         count += len(points)
     return count

@@ -1,20 +1,22 @@
-from contextlib import closing
+from contextlib import ExitStack, closing
 from functools import lru_cache
 
 import httpx
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ResponseHandlingException
 
-from ...core.config import Settings
+from ...core.config import RetrievalMode, Settings
 from ...embeddings.sentence_transformer import (
     SentenceTransformerEmbeddingProvider,
     TokenLimitExceeded,
 )
 from ...rag.generation import FakeProvider, OpenAIProvider
 from ...rag.service import Answer, GenerationError, query
-from ...retrieval.vector import QdrantRetriever
+from ...retrieval.bm25 import BM25Retriever
+from ...retrieval.pipeline import RetrievalDebug, RetrievalPipeline
+from ...retrieval.vector import Filters, QdrantRetriever
 from ..errors import ApiError
 from .documents import TenantDependency
 
@@ -25,6 +27,15 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=4096)
     top_k: int | None = Field(default=None, ge=1)
+    filters: Filters = Filters()
+    retrieval_mode: RetrievalMode | None = None
+    retrieval_debug: bool = False
+
+
+class QueryAnswer(Answer):
+    retrieval_debug: RetrievalDebug | None = Field(
+        None, exclude_if=lambda value: value is None
+    )
 
 
 @lru_cache(maxsize=1)
@@ -33,24 +44,49 @@ def embeddings(model: str, batch_size: int) -> SentenceTransformerEmbeddingProvi
 
 
 @router.post("/query")
-def ask(body: QueryRequest, request: Request, tenant_id: TenantDependency) -> Answer:
+def ask(
+    body: QueryRequest,
+    request: Request,
+    response: Response,
+    tenant_id: TenantDependency,
+) -> QueryAnswer:
     s: Settings = request.app.state.settings
     k = body.top_k or s.rag_top_k
     if k > s.rag_max_top_k:
         raise ApiError(422, "INVALID_TOP_K", "Requested too many results.")
     provider = FakeProvider() if s.llm_provider == "fake" else OpenAIProvider(s)
     try:
-        with closing(
-            QdrantClient(
-                url=s.qdrant_url,
-                timeout=s.qdrant_timeout_seconds,
-                check_compatibility=False,
+        mode = body.retrieval_mode or s.retrieval_mode
+        with ExitStack() as stack:
+            dense = None
+            if mode != "sparse":
+                client = stack.enter_context(
+                    closing(
+                        QdrantClient(
+                            url=s.qdrant_url,
+                            timeout=s.qdrant_timeout_seconds,
+                            check_compatibility=False,
+                        )
+                    )
+                )
+                dense = QdrantRetriever(
+                    client, embeddings(s.embedding_model, s.embedding_batch_size), s
+                )
+            retriever = RetrievalPipeline(
+                s,
+                mode,
+                dense,
+                BM25Retriever(request.app.state.ingestion_pipeline.repository),
+                request.app.state.reranker,
+                body.filters,
             )
-        ) as client:
-            retriever = QdrantRetriever(
-                client, embeddings(s.embedding_model, s.embedding_batch_size), s
+            answer = query(tenant_id, body.question, k, retriever, provider, s)
+            response.headers["X-Reranker-Status"] = retriever.debug.reranker_status
+            return QueryAnswer(
+                answer=answer.answer,
+                citations=answer.citations,
+                retrieval_debug=retriever.debug if body.retrieval_debug else None,
             )
-            return query(tenant_id, body.question, k, retriever, provider, s)
     except TokenLimitExceeded as error:
         raise ApiError(422, "TOKEN_LIMIT", "Question exceeds model limits.") from error
     except Exception as error:

@@ -31,7 +31,7 @@ def main() -> None:
             s,
             args.tenant,
         )
-        print(f"Upserted {count} chunks")
+        print(f"Upserted {count} chunks and refreshed BM25 tokens")
 
 
 if __name__ == "__main__":
