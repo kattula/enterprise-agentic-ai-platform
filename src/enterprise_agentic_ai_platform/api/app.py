@@ -45,6 +45,7 @@ from enterprise_agentic_ai_platform.ingestion.storage.local import (
 from enterprise_agentic_ai_platform.ingestion.storage.repository import (
     SQLiteDocumentRepository,
 )
+from enterprise_agentic_ai_platform.retrieval.reranker import CrossEncoderReranker
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +141,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = config
+    app.state.reranker = (
+        CrossEncoderReranker(config) if config.reranker_enabled else None
+    )
     app.state.ready = False
 
     app.include_router(health_router)

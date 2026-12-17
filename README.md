@@ -354,7 +354,57 @@ docker compose exec api python scripts/index_chunks.py --tenant week4-demo
 
 Run `bash scripts/check.sh` for both coverage gates. Tests use local Qdrant memory mode by default. To exercise server indexing, run `TEST_QDRANT_URL=http://127.0.0.1:6333 uv run --locked pytest tests/integration/test_vectors.py` on a development instance. It leaves a unique synthetic test collection.
 
-See [vector RAG architecture and failure handling](docs/architecture/vector-rag.md). Hybrid search, reranking, GraphRAG, agents, advanced evaluation and production infrastructure remain future work.
+See [vector RAG architecture and failure handling](docs/architecture/vector-rag.md).
+
+## Week 5 — Hybrid retrieval and reranking
+
+The existing `POST /api/v1/query` defaults to `dense`. Override
+`RETRIEVAL_MODE` per request with `retrieval_mode`. The answer and citations
+keep their Week 4 shape unless you request `retrieval_debug`.
+
+```mermaid
+flowchart LR
+  D[Qdrant] --> F[RRF]
+  S[SQLite and BM25] --> F
+  F --> H[Hybrid top 20]
+  H --> C[Context and citations]
+  H --> R[Optional cross-encoder] --> C
+  D --> C
+  S --> C
+```
+
+- `dense` uses BGE cosine similarity. `sparse` uses BM25Plus with exact
+  normalized tokens and skips Qdrant and model loading.
+- `hybrid` takes up to 20 candidates per source. Each chunk receives
+  `sum(1 / (60 + rank))` over the lists containing it, with ranks starting at 1.
+- `hybrid_rerank` jointly scores the question and each fused excerpt with
+  BAAI/bge-reranker-base on CPU. The default final limit is five. Scores
+  are raw relevance logits. Set `RERANKER_FALLBACK=true` to keep RRF order
+  if loading or inference fails.
+
+After the Week 4 demo, run the indexer again to populate the SQLite token
+cache, then try a hybrid query. The development header selects a demo tenant.
+Staging and production still reject it.
+
+```bash
+uv run --locked python scripts/index_chunks.py --tenant week4-demo
+curl -fsS http://127.0.0.1:8000/api/v1/query \
+  -H 'X-Tenant-ID: week4-demo' \
+  --json '{"question":"Alder Works emissions target","retrieval_mode":"hybrid","retrieval_debug":true}'
+```
+
+For a standalone comparison, use an isolated temporary corpus and in-memory
+Qdrant. The first command uses offline fixtures. The second permits model
+downloads and can take substantial CPU time and memory.
+
+```bash
+uv run --locked python scripts/compare_retrieval.py --top-k 2
+uv run --locked python scripts/compare_retrieval.py --top-k 2 --real-models
+```
+
+BM25 scans completed tenant chunks per query. Qdrant upserts do not purge
+obsolete points. See [architecture, refresh and limits](docs/architecture/hybrid-retrieval.md)
+and [ADR 0008](docs/adr/0008-hybrid-retrieval.md).
 
 ## Author
 

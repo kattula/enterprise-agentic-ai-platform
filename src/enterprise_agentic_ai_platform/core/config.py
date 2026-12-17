@@ -4,6 +4,8 @@ from typing import Literal, Self
 from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+RetrievalMode = Literal["dense", "sparse", "hybrid", "hybrid_rerank"]
+
 
 class Settings(BaseSettings):
     app_name: str = "Enterprise Agentic AI Platform"
@@ -29,6 +31,25 @@ class Settings(BaseSettings):
     qdrant_timeout_seconds: int = Field(
         10, gt=0, validation_alias="qdrant_timeout_seconds"
     )
+    retrieval_mode: RetrievalMode = Field("dense", validation_alias="retrieval_mode")
+    dense_top_k: int = Field(20, gt=0, validation_alias="dense_top_k")
+    sparse_top_k: int = Field(20, gt=0, validation_alias="sparse_top_k")
+    fused_top_k: int = Field(20, gt=0, validation_alias="fused_top_k")
+    rrf_k: int = Field(60, gt=0, validation_alias="rrf_k")
+    reranker_enabled: bool = Field(True, validation_alias="reranker_enabled")
+    reranker_model: str = Field(
+        "BAAI/bge-reranker-base", pattern=r"\S", validation_alias="reranker_model"
+    )
+    reranker_device: str = Field(
+        "cpu", pattern=r"\S", validation_alias="reranker_device"
+    )
+    reranker_batch_size: int = Field(8, gt=0, validation_alias="reranker_batch_size")
+    reranker_max_length: int = Field(512, ge=8, validation_alias="reranker_max_length")
+    reranker_max_candidates: int = Field(
+        20, gt=0, validation_alias="reranker_max_candidates"
+    )
+    reranker_fallback: bool = Field(False, validation_alias="reranker_fallback")
+
     rag_top_k: int = Field(5, gt=0, validation_alias="rag_top_k")
     rag_max_top_k: int = Field(20, gt=0, le=100, validation_alias="rag_max_top_k")
     rag_min_score: float = Field(0.5, ge=-1, le=1, validation_alias="rag_min_score")

@@ -58,3 +58,20 @@ def test_invalid_log_level(
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_retrieval_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RETRIEVAL_MODE", "hybrid")
+    monkeypatch.setenv("DENSE_TOP_K", "12")
+    monkeypatch.setenv("RAG_TOP_K", "4")
+    settings = Settings(_env_file=None)
+    assert (settings.retrieval_mode, settings.dense_top_k, settings.rag_top_k) == (
+        "hybrid",
+        12,
+        4,
+    )
+    for name in ("DENSE_TOP_K", "SPARSE_TOP_K", "FUSED_TOP_K", "RRF_K"):
+        with monkeypatch.context() as env:
+            env.setenv(name, "0")
+            with pytest.raises(ValueError):
+                Settings(_env_file=None)
