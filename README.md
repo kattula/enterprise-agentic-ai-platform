@@ -484,6 +484,17 @@ uv run --locked python scripts/seed_knowledge_graph.py
 Open [Neo4j Browser](http://localhost:7474) as `neo4j`. Stop the demo with
 `docker compose -f docker-compose.kg.yml down`. The named volume retains data.
 
+## Week 8 — GraphRAG
+
+Deterministic entity linking and bounded graph traversal (up to three hops)
+combine Qdrant hits and Neo4j paths using reciprocal rank fusion (RRF).
+Multi-hop traces preserve relationship and source chunk provenance.
+
+With the Week 7 seed and Week 4 Qdrant collection ready, run
+`uv run --locked python scripts/demo_graphrag.py`.
+The [GraphRAG architecture](docs/architecture/graphrag.md) covers setup,
+ranking and the graph-only result when the demo tenant has no vector hits.
+
 ## Author
 
 **Kattula Nethajee**

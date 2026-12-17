@@ -43,12 +43,19 @@ OPTIONAL MATCH (n)-[r:RELATED_TO {tenant_id:$tenant_id}]->
 RETURN count(DISTINCT n) AS entities, count(r) AS relationships
 """
 
+ENTITIES = """
+MATCH (n:Entity {tenant_id:$tenant_id})
+RETURN properties(n) AS entity ORDER BY n.id LIMIT $limit
+"""
+
 PATHS = """
-MATCH p=(a:Entity {tenant_id:$tenant_id,id:$source_entity_id})
+MATCH p=(a:Entity {tenant_id:$tenant_id})
         -[:RELATED_TO*1..3 {tenant_id:$tenant_id}]->
-        (b:Entity {tenant_id:$tenant_id,id:$target_entity_id})
-WHERE length(p) <= $max_depth
+        (b:Entity {tenant_id:$tenant_id})
+WHERE a.id IN $entity_ids AND ($open_target OR b.id IN $targets)
+  AND length(p) <= $max_depth
   AND all(n IN nodes(p) WHERE n:Entity AND n.tenant_id=$tenant_id)
-RETURN [n IN nodes(p) | properties(n)] AS path
-ORDER BY length(p) LIMIT $limit
+RETURN [n IN nodes(p) | properties(n)] AS path,
+       [r IN relationships(p) | properties(r)] AS edges
+ORDER BY length(p), [r IN relationships(p) | r.id] LIMIT $limit
 """
