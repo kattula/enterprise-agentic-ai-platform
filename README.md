@@ -238,10 +238,10 @@ The platform provides a framework-independent document ingestion pipeline expose
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/v1/documents` | Upload and ingest a document |
-| GET | `/v1/documents` | List tenant-owned documents |
-| GET | `/v1/documents/{document_id}` | Retrieve document metadata |
-| GET | `/v1/documents/{document_id}/chunks` | Retrieve persisted chunks |
+| POST | `/api/v1/documents` | Upload and ingest a document |
+| GET | `/api/v1/documents` | List tenant-owned documents |
+| GET | `/api/v1/documents/{document_id}` | Retrieve document metadata |
+| GET | `/api/v1/documents/{document_id}/chunks` | Retrieve persisted chunks |
 | GET | `/health/live` | Application liveness |
 | GET | `/health/ready` | Application and ingestion storage readiness |
 | GET | `/metrics` | Prometheus metrics |
@@ -249,7 +249,7 @@ The platform provides a framework-independent document ingestion pipeline expose
 ### Example Upload
 
 ```bash
-curl -X POST "http://localhost:8000/v1/documents" \
+curl -X POST "http://localhost:8000/api/v1/documents" \
   -H "X-Tenant-ID: tenant-demo" \
   -F "file=@tests/fixtures/documents/sample.pdf" \
   -F "chunking_strategy=recursive"
@@ -312,11 +312,49 @@ Modularity, reproducibility, idempotency, source traceability, tenant-aware data
 
 ### Current limitations
 
-Designed as a local reference implementation. OCR, production authentication, distributed ingestion workers, cloud object storage and vector indexing are planned for subsequent enhancements.
+Designed as a local reference implementation. OCR, production authentication, distributed ingestion workers, and cloud object storage are planned for subsequent enhancements.
 
-### Next milestone
+## Week 3 — Document ingestion architecture
 
-v0.4.0 — Embedding generation and vector-based RAG.
+- [Architecture and design decisions](docs/architecture/document-ingestion.md)
+- Generate local benchmark results: `uv run python scripts/benchmark_ingestion.py --repeats 10`
+
+## Week 4 — Vector RAG
+
+Use Python 3.12, uv and Docker Compose. Run Qdrant in Docker and the API and indexer on the host so they share SQLite. Use synthetic data only. **Anyone can select a tenant with X-Tenant-ID in development or testing.** Staging and production deny document and query operations until authenticated tenant resolution is implemented.
+
+Start in the repository root. If you already have a .env, review it against .env.example and set APP_ENVIRONMENT=development and LLM_PROVIDER=fake locally. Keep your existing secrets private.
+
+```bash
+test -e .env || cp .env.example .env
+uv sync --locked --dev
+export UV_VERSION="$(cat .uv-version)"
+docker compose up -d qdrant
+uv run --locked uvicorn enterprise_agentic_ai_platform.api.app:create_app --factory --host 127.0.0.1
+```
+
+In a second terminal from the same directory, run the demo after Qdrant is ready. The first run downloads BAAI/bge-small-en-v1.5 unless cached.
+
+```bash
+bash scripts/demo_rag.sh
+curl -fsS http://127.0.0.1:8000/api/v1/query \
+  -H 'X-Tenant-ID: week4-demo' \
+  --json '{"question":"What is the Alder Works emissions target?","top_k":1}'
+```
+
+The script uploads synthetic ESG and banking documents, indexes completed chunks and asks two questions. Check for the 42 percent target and two independent approvals with matching citations. Repeat with an unused tenant to check the empty citations response. The fake provider quotes the top excerpt. For a compatible chat endpoint set LLM_PROVIDER=openai, LLM_BASE_URL, LLM_MODEL, LLM_CONTEXT_WINDOW and, when required, LLM_API_KEY privately and restart the API. Only send data approved for that endpoint.
+
+Index again after uploads. For a Compose-hosted API, run the index command inside its container to access the named volume.
+
+```bash
+uv run --locked python scripts/index_chunks.py --tenant week4-demo
+# Alternative for a running Compose API
+docker compose exec api python scripts/index_chunks.py --tenant week4-demo
+```
+
+Run `bash scripts/check.sh` for both coverage gates. Tests use local Qdrant memory mode by default. To exercise server indexing, run `TEST_QDRANT_URL=http://127.0.0.1:6333 uv run --locked pytest tests/integration/test_vectors.py` on a development instance. It leaves a unique synthetic test collection.
+
+See [vector RAG architecture and failure handling](docs/architecture/vector-rag.md). Hybrid search, reranking, GraphRAG, agents, advanced evaluation and production infrastructure remain future work.
 
 ## Author
 
@@ -332,7 +370,3 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 
 Apache License 2.0.
 
-## Week 3 — Document ingestion architecture
-
-- [Architecture and design decisions](docs/architecture/document-ingestion.md)
-- Generate local benchmark results: `uv run python scripts/benchmark_ingestion.py --repeats 10`

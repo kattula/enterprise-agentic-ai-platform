@@ -7,7 +7,10 @@ from enterprise_agentic_ai_platform.api.v1.info import (
     router as info_router,
 )
 
+from ..routes.query import router as query_router
+
 router = APIRouter(prefix="/api/v1")
 
 router.include_router(info_router)
 router.include_router(documents_router)
+router.include_router(query_router)

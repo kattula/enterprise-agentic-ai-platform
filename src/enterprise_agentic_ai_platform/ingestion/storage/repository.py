@@ -646,3 +646,22 @@ class SQLiteDocumentRepository:
             connection.execute("SELECT chunk_id FROM chunks LIMIT 0")
 
         self._transaction(probe, write=True)
+
+    def completed_chunks(
+        self, tenant_id: str, after: str, limit: int
+    ) -> list[ChunkRecord]:
+        """Page by immutable chunk ID without holding a lock during inference."""
+
+        def query(connection: sqlite3.Connection) -> list[ChunkRecord]:
+            rows = connection.execute(
+                """
+                SELECT c.* FROM chunks c JOIN documents d
+                USING (tenant_id,document_id)
+                WHERE c.tenant_id=? AND d.status='completed' AND c.chunk_id>?
+                ORDER BY c.chunk_id LIMIT ?
+            """,
+                (tenant_id, after, limit),
+            )
+            return [ChunkRecord(**dict(row)) for row in rows]
+
+        return self._transaction(query)

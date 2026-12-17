@@ -103,11 +103,14 @@ def get_pipeline(
 
 
 def get_tenant(
+    request: Request,
     tenant_id: Annotated[
         str,
         Header(alias="X-Tenant-ID"),
     ],
 ) -> str:
+    if request.app.state.settings.environment not in ("development", "testing"):
+        raise ApiError(403, "TENANT_AUTH_REQUIRED", "Authenticated tenant required.")
     try:
         validate_tenant_id(tenant_id)
 

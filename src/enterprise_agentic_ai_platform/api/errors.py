@@ -206,10 +206,12 @@ def map_api_errors(
         raise mapped from error
 
 
-def is_documents_request(request: Request) -> bool:
+def is_platform_request(request: Request) -> bool:
     path = request.url.path
 
-    return path == "/api/v1/documents" or path.startswith("/api/v1/documents/")
+    return path in {"/api/v1/documents", "/api/v1/query"} or path.startswith(
+        "/api/v1/documents/"
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -225,7 +227,7 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request,
         error: RequestValidationError,
     ) -> Response:
-        if not is_documents_request(request):
+        if not is_platform_request(request):
             return await request_validation_exception_handler(
                 request,
                 error,
@@ -245,7 +247,7 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request,
         error: StarletteHTTPException,
     ) -> Response:
-        if not is_documents_request(request):
+        if not is_platform_request(request):
             return await http_exception_handler(
                 request,
                 error,
