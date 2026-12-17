@@ -27,7 +27,25 @@ jobs:
 
       - name: Execute quality checks
         run: bash scripts/check.sh
-  
+
+      - name: Validate golden dataset and run offline retrieval gates
+        # Baseline compatibility includes the exact Python patch version.
+        env:
+          UV_PYTHON: "3.12.16"
+        run: |
+          uv run --locked python -m enterprise_agentic_ai_platform.evaluation.cli validate \
+            --config configs/evaluation.yaml --dataset datasets/evaluation/golden_v1.jsonl
+          uv run --locked python -m enterprise_agentic_ai_platform.evaluation.cli run \
+            --config configs/evaluation.yaml --engine fixture --mode all \
+            --output benchmarks/reports/fixture
+
+      - name: Compare offline retrieval quality against the fixture baseline
+        run: |
+          uv run --locked python -m enterprise_agentic_ai_platform.evaluation.cli compare \
+            --baseline benchmarks/baselines/fixture_v1.json \
+            --report benchmarks/reports/fixture/report.json \
+            --config configs/evaluation.yaml
+
   docker-smoke:
     name: Docker Build and Smoke Test
     runs-on: ubuntu-latest

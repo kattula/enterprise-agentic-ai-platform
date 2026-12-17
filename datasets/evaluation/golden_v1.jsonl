@@ -1,0 +1,26 @@
+{"query_id": "q01", "text": "By what percentage did Scope 1 emissions fall in 2025?", "tenant_id": "green", "relevant_document_ids": ["carbon"], "category": "numerical", "difficulty": "easy"}
+{"query_id": "q02", "text": "What is the renewable power target for 2030?", "tenant_id": "green", "relevant_document_ids": ["power"], "category": "esg", "difficulty": "easy"}
+{"query_id": "q03", "text": "Which reports cover direct vehicle emissions and purchased power emissions?", "tenant_id": "green", "relevant_document_ids": ["carbon", "power"], "category": "esg", "difficulty": "hard", "judgments": [{"document_id": "carbon", "grade": 3}, {"document_id": "power", "grade": 2}]}
+{"query_id": "q04", "text": "How often do auditors check how much water gets used again?", "tenant_id": "green", "relevant_document_ids": ["water"], "category": "semantic", "difficulty": "medium"}
+{"query_id": "q05", "text": "What must a green loan applicant submit?", "tenant_id": "green", "relevant_document_ids": ["loan"], "category": "banking", "difficulty": "easy"}
+{"query_id": "q06", "text": "KYC beneficial ownership register", "tenant_id": "green", "relevant_document_ids": ["kyc"], "category": "acronym", "difficulty": "easy"}
+{"query_id": "q07", "text": "Which documents describe checks before corporate and green loan approval?", "tenant_id": "green", "relevant_document_ids": ["kyc", "loan"], "category": "banking", "difficulty": "hard", "judgments": [{"document_id": "kyc", "grade": 3}, {"document_id": "loan", "grade": 2}]}
+{"query_id": "q08", "text": "How many days of liquidity reserve are required?", "tenant_id": "green", "relevant_document_ids": ["reserve"], "category": "isolation", "difficulty": "medium"}
+{"query_id": "q09", "text": "SEC-42 signing keys", "tenant_id": "green", "relevant_document_ids": ["key"], "category": "lexical", "difficulty": "easy"}
+{"query_id": "q10", "text": "How long are backups kept under SEC-24 rather than SEC-42?", "tenant_id": "green", "relevant_document_ids": ["backup"], "category": "negative", "difficulty": "hard"}
+{"query_id": "q11", "text": "How frequently must API signing keys rotate?", "tenant_id": "green", "relevant_document_ids": ["key"], "category": "isolation", "difficulty": "medium"}
+{"query_id": "q12", "text": "Which sustainability goal concerns electricity rather than water reuse?", "tenant_id": "green", "relevant_document_ids": ["power"], "category": "negative", "difficulty": "hard"}
+{"query_id": "q13", "text": "How frequently must API signing keys rotate?", "tenant_id": "blue", "relevant_document_ids": ["keyb"], "category": "isolation", "difficulty": "medium"}
+{"query_id": "q14", "text": "How many days of liquidity reserve are required?", "tenant_id": "blue", "relevant_document_ids": ["cash"], "category": "isolation", "difficulty": "medium"}
+{"query_id": "q15", "text": "Who signs each trial consent form?", "tenant_id": "blue", "relevant_document_ids": ["consent"], "category": "healthcare", "difficulty": "easy"}
+{"query_id": "q16", "text": "What is the vaccine storage temperature range?", "tenant_id": "blue", "relevant_document_ids": ["cold"], "category": "numerical", "difficulty": "easy"}
+{"query_id": "q17", "text": "SAE reporting deadline", "tenant_id": "blue", "relevant_document_ids": ["event"], "category": "acronym", "difficulty": "easy"}
+{"query_id": "q18", "text": "Which specimens require minus 80 degrees rather than vaccine refrigeration?", "tenant_id": "blue", "relevant_document_ids": ["sample"], "category": "negative", "difficulty": "hard"}
+{"query_id": "q19", "text": "When may a hospital share a discharged person's chart?", "tenant_id": "blue", "relevant_document_ids": ["record"], "category": "paraphrase", "difficulty": "medium"}
+{"query_id": "q20", "text": "What are the RPO and RTO?", "tenant_id": "blue", "relevant_document_ids": ["restore"], "category": "acronym", "difficulty": "easy"}
+{"query_id": "q21", "text": "Compare retention periods for trial consent forms and patient records.", "tenant_id": "blue", "relevant_document_ids": ["consent", "record"], "category": "healthcare", "difficulty": "hard", "judgments": [{"document_id": "consent", "grade": 3}, {"document_id": "record", "grade": 2}]}
+{"query_id": "q22", "text": "Which storage policies specify temperature limits?", "tenant_id": "blue", "relevant_document_ids": ["cold", "sample"], "category": "healthcare", "difficulty": "hard", "judgments": [{"document_id": "cold", "grade": 3}, {"document_id": "sample", "grade": 2}]}
+{"query_id": "q23", "text": "Who needs to hear about serious harm during a study?", "tenant_id": "blue", "relevant_document_ids": ["event"], "category": "semantic", "difficulty": "medium"}
+{"query_id": "q24", "text": "How much database history can be lost during recovery?", "tenant_id": "blue", "relevant_document_ids": ["restore"], "category": "technical", "difficulty": "medium"}
+{"query_id": "q25", "text": "Who signs the clinical trial consent forms?", "tenant_id": "green", "relevant_document_ids": [], "category": "isolation", "difficulty": "hard"}
+{"query_id": "q26", "text": "What is the renewable power target for 2030?", "tenant_id": "blue", "relevant_document_ids": [], "category": "isolation", "difficulty": "hard"}

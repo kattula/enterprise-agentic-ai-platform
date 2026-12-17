@@ -1,0 +1,16 @@
+{"tenant_id": "green", "document_id": "carbon", "text": "Scope 1 carbon emissions from company vehicles fell by 18 percent in 2025. The sustainability office verifies fuel invoices."}
+{"tenant_id": "green", "document_id": "power", "text": "Scope 2 emissions cover purchased electricity. The 2030 renewable power target is 85 percent of purchased electricity."}
+{"tenant_id": "green", "document_id": "water", "text": "The water reuse target is 40 percent by 2028. Sustainability auditors verify recycled water volumes every quarter."}
+{"tenant_id": "green", "document_id": "loan", "text": "Green loan applicants must supply an energy audit before approval. Credit officers review projected electricity savings."}
+{"tenant_id": "green", "document_id": "kyc", "text": "KYC for corporate borrowers requires a beneficial ownership register and proof of address before loan approval."}
+{"tenant_id": "green", "document_id": "reserve", "text": "The liquidity reserve policy mandates 45 days of cash coverage. Treasury reviews the reserve every Friday."}
+{"tenant_id": "green", "document_id": "key", "text": "API signing keys rotate every 90 days under SEC-42. Platform operations revoke compromised keys immediately."}
+{"tenant_id": "green", "document_id": "backup", "text": "Encrypted database backups are retained for 35 days under SEC-24. Recovery drills occur twice a year."}
+{"tenant_id": "blue", "document_id": "keyb", "text": "API signing keys rotate every 30 days under SEC-42. The clinical platform requires dual approval for rotation."}
+{"tenant_id": "blue", "document_id": "consent", "text": "Trial consent forms must be retained for 12 years after study closure. The principal investigator signs each form."}
+{"tenant_id": "blue", "document_id": "cold", "text": "Vaccine cold chain storage requires 2 to 8 degrees Celsius. Quarantine stock after any temperature excursion."}
+{"tenant_id": "blue", "document_id": "event", "text": "Serious adverse events (SAE) must be reported to the trial sponsor within 24 hours of investigator awareness."}
+{"tenant_id": "blue", "document_id": "sample", "text": "Frozen plasma sample storage requires minus 80 degrees Celsius. Log freezer temperatures every four hours."}
+{"tenant_id": "blue", "document_id": "record", "text": "Patient records are retained for 7 years after discharge. Release requires written authorization from the patient."}
+{"tenant_id": "blue", "document_id": "restore", "text": "The database recovery time objective (RTO) is 4 hours. The recovery point objective (RPO) is 15 minutes."}
+{"tenant_id": "blue", "document_id": "cash", "text": "The liquidity reserve policy requires 60 days of cash coverage for clinical operations. Finance reviews it monthly."}
