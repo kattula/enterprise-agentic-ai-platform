@@ -6,7 +6,7 @@ from neo4j import GraphDatabase, ManagedTransaction
 from enterprise_agentic_ai_platform.core.config import Settings
 
 from . import queries
-from .models import Entity, GraphDocument, Relationship
+from .models import Entity, GraphDocument, GraphPath, Relationship
 
 
 def _parameters(fact: Entity | Relationship) -> dict[str, Any]:
@@ -90,18 +90,59 @@ class Neo4jGraphRepository:
         max_depth: int = 3,
         limit: int = 10,
     ) -> list[list[Entity]]:
+        paths = self._paths(
+            tenant_id, [source_entity_id], [target_entity_id], max_depth, limit
+        )
+        return [path.nodes for path in paths]
+
+    def list_entities(self, tenant_id: str, limit: int) -> list[Entity]:
+        rows = self.driver.execute_query(
+            queries.ENTITIES, tenant_id=tenant_id, limit=limit, database_=self.database
+        ).records
+        return [_entity(row["entity"]) for row in rows]
+
+    def evidence_paths(
+        self, tenant_id: str, entity_ids: list[str], max_depth: int, limit: int
+    ) -> list[GraphPath]:
+        targets = entity_ids if len(entity_ids) > 1 else []
+        return self._paths(tenant_id, entity_ids, targets, max_depth, limit)
+
+    def _paths(
+        self,
+        tenant_id: str,
+        sources: list[str],
+        targets: list[str],
+        max_depth: int,
+        limit: int,
+    ) -> list[GraphPath]:
         if not 1 <= max_depth <= 3 or limit < 1:
             raise ValueError("Expected depth 1–3 and positive limit")
         rows = self.driver.execute_query(
             queries.PATHS,
             tenant_id=tenant_id,
-            source_entity_id=source_entity_id,
-            target_entity_id=target_entity_id,
+            entity_ids=sources,
+            targets=targets,
+            open_target=not targets,
             max_depth=max_depth,
             limit=limit,
             database_=self.database,
         ).records
-        return [[_entity(node) for node in row["path"]] for row in rows]
+        paths = []
+        for row in rows:
+            nodes = [_entity(node) for node in row["path"]]
+            edges = [
+                Relationship.model_validate(
+                    {
+                        **edge,
+                        "properties": json.loads(edge.get("properties_json", "{}")),
+                        "source_entity_id": nodes[i].id,
+                        "target_entity_id": nodes[i + 1].id,
+                    }
+                )
+                for i, edge in enumerate(row["edges"])
+            ]
+            paths.append(GraphPath(nodes=nodes, relationships=edges))
+        return paths
 
     def close(self) -> None:
         self.driver.close()

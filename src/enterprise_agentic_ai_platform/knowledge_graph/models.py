@@ -58,3 +58,12 @@ class GraphDocument(BaseModel, revalidate_instances="always"):
             if edge.source_entity_id not in ids or edge.target_entity_id not in ids:
                 raise ValueError("Missing endpoint")
         return self
+
+
+class GraphPath(BaseModel, frozen=True):
+    nodes: list[Entity]
+    relationships: list[Relationship]
+
+    @property
+    def hop_count(self) -> int:
+        return len(self.relationships)
