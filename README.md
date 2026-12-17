@@ -4,11 +4,13 @@
 
 A production-oriented enterprise AI engineering reference implementation covering the complete lifecycle of Retrieval-Augmented Generation, GraphRAG, Agentic AI, LLM evaluation, LLMOps, GPU inference and cloud-native deployment.
 
+Implemented through [Week 6 retrieval evaluation](docs/architecture/evaluation-framework.md).
+
 ## Project Objective
 
 Build a modular, scalable and observable AI platform that demonstrates how enterprise GenAI systems can be designed, implemented, evaluated, secured and operationalized.
 
-## Current Implementation — Week 1
+## Week 1 — Foundation
 
 - Modular Python application architecture
 - Reproducible dependency management using uv
@@ -22,12 +24,10 @@ Build a modular, scalable and observable AI platform that demonstrates how enter
 
 ## Planned Platform Capabilities
 
-- Document ingestion and processing
-- Vector and hybrid retrieval
-- Reranking and context engineering
+- Advanced context engineering
 - Knowledge graphs and GraphRAG
 - Multi-agent orchestration
-- RAG and agent evaluation
+- Generation and agent evaluation
 - Enterprise guardrails and security
 - Observability and LLMOps
 - Model routing and GPU inference
@@ -405,6 +405,65 @@ uv run --locked python scripts/compare_retrieval.py --top-k 2 --real-models
 BM25 scans completed tenant chunks per query. Qdrant upserts do not purge
 obsolete points. See [architecture, refresh and limits](docs/architecture/hybrid-retrieval.md)
 and [ADR 0008](docs/adr/0008-hybrid-retrieval.md).
+
+## Week 6 — Retrieval evaluation (v0.6.0)
+
+Implemented offline regression checks and live comparison for dense, BM25,
+RRF hybrid and cross-encoder reranked hybrid retrieval. See the
+[evaluation architecture](docs/architecture/evaluation-framework.md) and
+[golden dataset](datasets/evaluation/README.md). The runner validates 26
+synthetic queries over 16 documents from two tenants, checks retrieved IDs
+against corpus ownership and scores unique documents at K = 1, 3, 5 and 10.
+The 24 answerable queries contribute to macro quality scores. Two questions
+with evidence only in another tenant test abstention separately.
+
+### Reproduce the offline check
+
+Run from the repository root. The fixture uses one deterministic token-overlap
+ranking for every mode, independent of labels. Use it to verify the evaluation
+workflow. Only live runs compare actual retrieval strategies.
+
+```bash
+uv sync
+evaluate() { uv run python -m enterprise_agentic_ai_platform.evaluation.cli "$@"; }
+evaluate validate --dataset datasets/evaluation/golden_v1.jsonl
+evaluate run --config configs/evaluation.yaml --engine fixture --mode all --output benchmarks/reports/fixture
+evaluate compare --baseline benchmarks/baselines/fixture_v1.json --report benchmarks/reports/fixture/report.json --config configs/evaluation.yaml
+```
+
+### Compare live strategies
+
+Use the same shell function. Seed uses the ingestion and indexing services
+with isolated SQLite and embedded Qdrant under `benchmarks/demo/`. It never
+connects to the configured Qdrant server. The BGE embedding and reranking
+weights must be cached or available to download. Set `HF_HUB_OFFLINE=1` for
+cached-only use. No generation provider or paid API is involved.
+
+```bash
+evaluate seed --config configs/evaluation.yaml
+evaluate run --config configs/evaluation.yaml --engine live --mode all --output benchmarks/reports/live
+```
+
+Select `--mode dense`, `bm25` (Week 5 `sparse`), `hybrid`, or `hybrid_rerank`
+to isolate one strategy. Use separate output directories to retain runs.
+Read `report.md` for comparisons, `queries.csv` for ranks and failures,
+`comparison.csv` for group metrics and `report.json` for the full snapshot
+input. Git ignores generated reports and local baselines except for
+`benchmarks/baselines/fixture_v1.json`. CI compares against this reviewed snapshot
+on Linux x86_64 with Python 3.12.16. To propose a replacement after reviewing
+a passing fixture run, use the following command and review the diff.
+
+```bash
+evaluate baseline --report benchmarks/reports/fixture/report.json --output benchmarks/baselines/fixture_v1.json
+```
+
+Compare Recall, Precision (denominator K), MRR, hit rate, DCG and nDCG
+alongside retrieval latency percentiles, serial throughput, error rate and
+scope violations. Failed answerable queries score zero. Edit
+[the configuration](configs/evaluation.yaml) to set gates or a matching
+baseline path. Give distinct hardware environments distinct labels.
+Live timing gates default off. Any scope violation fails the evaluation.
+Only promote reviewed passing runs with compatible data and settings.
 
 ## Author
 
