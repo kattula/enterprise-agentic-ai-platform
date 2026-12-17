@@ -1,0 +1,2 @@
+Synthetic banking and financial services policy for Harbor Bank
+Harbor Bank requires two independent approvals for wire transfers above 25,000 credits. The second approver must belong to the treasury team.

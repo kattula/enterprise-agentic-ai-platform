@@ -52,6 +52,7 @@ jobs:
       - name: Start container
         run: |
           docker run -d \
+            -e APP_ENVIRONMENT=testing \
             --name platform-api-ci \
             -p 127.0.0.1:8000:8000 \
             enterprise-agentic-ai-platform:ci

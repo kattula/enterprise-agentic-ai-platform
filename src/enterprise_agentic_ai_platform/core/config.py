@@ -1,12 +1,60 @@
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import AliasChoices, Field, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "Enterprise Agentic AI Platform"
+
+    embedding_model: Literal["BAAI/bge-small-en-v1.5"] = Field(
+        "BAAI/bge-small-en-v1.5", validation_alias="embedding_model"
+    )
+    embedding_dimension: int = Field(
+        384, ge=384, le=384, validation_alias="embedding_dimension"
+    )
+    embedding_batch_size: int = Field(
+        32, gt=0, le=256, validation_alias="embedding_batch_size"
+    )
+    qdrant_url: str = Field(
+        "http://localhost:6333",
+        validation_alias=AliasChoices("qdrant_url", "APP_QDRANT_URL"),
+    )
+    qdrant_collection: str = Field(
+        "enterprise_documents_v1",
+        min_length=1,
+        validation_alias=AliasChoices("qdrant_collection", "APP_QDRANT_COLLECTION"),
+    )
+    qdrant_timeout_seconds: int = Field(
+        10, gt=0, validation_alias="qdrant_timeout_seconds"
+    )
+    rag_top_k: int = Field(5, gt=0, validation_alias="rag_top_k")
+    rag_max_top_k: int = Field(20, gt=0, le=100, validation_alias="rag_max_top_k")
+    rag_min_score: float = Field(0.5, ge=-1, le=1, validation_alias="rag_min_score")
+
+    rag_max_context_tokens: int = Field(
+        3000, gt=0, validation_alias="rag_max_context_tokens"
+    )
+    llm_provider: Literal["openai", "fake"] = Field(
+        "fake", validation_alias="llm_provider"
+    )
+    llm_base_url: str = Field(
+        "https://api.openai.com/v1",
+        pattern=r"^https?://[^/]+",
+        validation_alias="llm_base_url",
+    )
+    llm_model: str = Field("", validation_alias="llm_model")
+    llm_api_key: SecretStr = Field(
+        default_factory=lambda: SecretStr(""), validation_alias="llm_api_key"
+    )
+    llm_timeout_seconds: float = Field(
+        30, gt=0, allow_inf_nan=False, validation_alias="llm_timeout_seconds"
+    )
+    llm_max_output_tokens: int = Field(
+        512, gt=0, validation_alias="llm_max_output_tokens"
+    )
+    llm_context_window: int = Field(8192, gt=0, validation_alias="llm_context_window")
 
     environment: Literal[
         "development",
@@ -122,6 +170,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_ingestion_settings(self) -> Self:
+        if (
+            self.rag_max_context_tokens + self.llm_max_output_tokens
+            >= self.llm_context_window
+        ):
+            raise ValueError("LLM context must leave room for prompt and question")
+        if self.rag_top_k > self.rag_max_top_k:
+            raise ValueError("Default top k exceeds maximum")
         if self.ingestion_chunk_overlap >= self.ingestion_chunk_size:
             raise ValueError("Ingestion overlap must be smaller than chunk size")
 
