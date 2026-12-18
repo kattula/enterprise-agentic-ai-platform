@@ -518,6 +518,23 @@ two-tenant demonstration using SQLite, BM25 and the fake provider.
 See the [architecture and setup](docs/architecture/security-guardrails.md)
 and [threat model and test matrix](docs/security-threat-model.md).
 
+## Week 11 — Observability and OpenTelemetry
+
+Run `scripts/run-local.sh`, then `scripts/smoke_observability.sh` in another terminal.
+The existing API returns correlation IDs, emits structured logs and exposes HTTP
+and ingestion metrics at `/metrics`. See the [observability guide](docs/architecture/observability.md)
+for Jaeger setup, trace examples and production access controls.
+
+## Week 12 — LLMOps
+
+Version RAG prompts, select model configurations and check Week 6 retrieval
+reports against a [candidate policy](configs/llmops/quality_gates.yaml).
+Run `bash scripts/smoke_llmops.sh` for an offline demonstration.
+Synthetic passes never authorize deployment. Promotion remains blocked until
+evaluation covers the selected generator and prompt.
+See the [LLMOps guide](docs/architecture/llmops.md).
+
+
 ## Author
 
 **Kattula Nethajee**
@@ -532,10 +549,3 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 
 Apache License 2.0.
 
-
-## Week 11 — Observability and OpenTelemetry
-
-Run `scripts/run-local.sh`, then `scripts/smoke_observability.sh` in another terminal.
-The existing API returns correlation IDs, emits structured logs and exposes HTTP
-and ingestion metrics at `/metrics`. See the [observability guide](docs/architecture/observability.md)
-for Jaeger setup, trace examples and production access controls.

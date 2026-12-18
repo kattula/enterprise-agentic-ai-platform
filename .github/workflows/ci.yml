@@ -28,6 +28,11 @@ jobs:
       - name: Execute quality checks
         run: bash scripts/check.sh
 
+      - name: Validate LLMOps catalogs and test quality gates
+        run: |
+          uv run --locked python -m enterprise_agentic_ai_platform.llmops validate
+          uv run --locked pytest -q tests/unit/llmops
+
       - name: Validate golden dataset and run offline retrieval gates
         # Baseline compatibility includes the exact Python patch version.
         env:
