@@ -23,6 +23,7 @@ _EVENTS = {
     "Cross-encoder unavailable, falling back to RRF order",
     "request_completed",
     "request_failed",
+    "inference_finished",
 }
 
 
@@ -71,6 +72,17 @@ class JsonFormatter(logging.Formatter):
             "trace_id": trace_id,
             "span_id": span_id,
         }
+        if message == "inference_finished":
+            for field in (
+                "profile",
+                "selected_provider",
+                "model_alias",
+                "attempt_count",
+                "fallback_used",
+                "latency_ms",
+                "error_type",
+            ):
+                payload[field] = getattr(record, field, None)
         if record.exc_info and record.exc_info[0]:
             frames = traceback.extract_tb(record.exc_info[2])
             payload["exception"] = (

@@ -534,6 +534,18 @@ Synthetic passes never authorize deployment. Promotion remains blocked until
 evaluation covers the selected generator and prompt.
 See the [LLMOps guide](docs/architecture/llmops.md).
 
+## Week 13 — Model inference architecture
+
+Route authenticated chat requests by profile to vLLM and an independent
+OpenAI-compatible backup. Try a simulated timeout and recovery offline.
+
+```bash
+uv run python -m enterprise_agentic_ai_platform.inference demo --test-mode --simulate primary-timeout
+```
+
+See [Inference architecture](docs/architecture/inference.md) for routing,
+deadlines, security, configuration and optional live use.
+
 
 ## Author
 
