@@ -1,6 +1,7 @@
 """Offline workflow traces for synthetic documents only."""
 
 from enterprise_agentic_ai_platform.agentic import AgentInput, build_graph
+from enterprise_agentic_ai_platform.core.identity import TenantScope
 from enterprise_agentic_ai_platform.ingestion.storage import ChunkRecord
 from enterprise_agentic_ai_platform.retrieval.bm25 import tokenize
 from enterprise_agentic_ai_platform.retrieval.contracts import Hit
@@ -33,7 +34,9 @@ def main() -> None:
     for query in ("hello", "Explain GraphRAG", "Explain payroll"):
         request = AgentInput(query=query, tenant_id="tenant-a")
         print(f"\n{query}")
-        for event in graph.stream(request, stream_mode="updates"):
+        for event in graph.stream(
+            request, context=TenantScope("tenant-a"), stream_mode="updates"
+        ):
             for node, update in event.items():
                 print(f"  → {node}")
                 if "route" in update:

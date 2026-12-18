@@ -69,6 +69,7 @@ def error_response(
         },
         headers={
             "X-Request-ID": request_id,
+            **({"WWW-Authenticate": "Bearer"} if error.status_code == 401 else {}),
         },
     )
 

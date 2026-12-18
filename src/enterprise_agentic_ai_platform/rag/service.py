@@ -3,9 +3,10 @@ import json
 from pydantic import BaseModel
 
 from ..core.config import Settings
+from ..core.guardrails import check_output, check_query
 from ..embeddings.sentence_transformer import TokenLimitExceeded
 from ..retrieval.vector import Hit, Retriever
-from .generation import SYSTEM, Provider
+from .generation import SYSTEM, Generation, Provider
 
 
 class Citation(BaseModel):
@@ -71,6 +72,7 @@ def query(
     provider: Provider,
     settings: Settings,
 ) -> Answer:
+    check_query(question, settings.max_query_length)
     hits = retriever.retrieve(tenant_id, question, top_k)
     if any(hit.chunk.tenant_id != tenant_id for hit in hits):
         raise ValueError("Tenant mismatch")
@@ -78,7 +80,8 @@ def query(
     if not sources:
         return Answer()
     try:
-        result = provider.generate(prompt)
+        result = Generation.model_validate(provider.generate(prompt))
+        check_output(result.answer)
         if not result.answer and not result.citations:
             return Answer()
         if (
@@ -87,6 +90,9 @@ def query(
             or not sources.keys() >= set(result.citations)
         ):
             raise ValueError("Invalid citations")
+        for key in result.citations:
+            source = sources[key]
+            check_output(key, source.document_id, source.section or "")
         return Answer(
             answer=result.answer,
             citations=[sources[k] for k in dict.fromkeys(result.citations)],

@@ -17,10 +17,9 @@ from enterprise_agentic_ai_platform.core.config import (
 from enterprise_agentic_ai_platform.ingestion.storage import (
     DatabaseBusy,
 )
+from tests.tokens import headers
 
-HEADERS = {
-    "X-Tenant-ID": "tenant-demo",
-}
+HEADERS = headers("tenant-demo")
 
 TEXT_CONTENT = (
     b"Enterprise AI platform. "
@@ -134,9 +133,7 @@ def upload(
 ) -> Any:
     return client.post(
         "/api/v1/documents",
-        headers={
-            "X-Tenant-ID": tenant,
-        },
+        headers=headers(tenant),
         files={
             "file": (
                 filename,
@@ -302,9 +299,7 @@ def test_cross_tenant_metadata_access(
 
     response = client.get(
         f"/api/v1/documents/{document_id}",
-        headers={
-            "X-Tenant-ID": "tenant-other",
-        },
+        headers=headers("tenant-other"),
     )
 
     assert_error(
@@ -323,9 +318,7 @@ def test_cross_tenant_chunk_access(
 
     response = client.get(
         f"/api/v1/documents/{document_id}/chunks",
-        headers={
-            "X-Tenant-ID": "tenant-other",
-        },
+        headers=headers("tenant-other"),
     )
 
     assert_error(
@@ -350,9 +343,7 @@ def test_document_listing_is_tenant_scoped(
 
     response = client.get(
         "/api/v1/documents",
-        headers={
-            "X-Tenant-ID": "tenant-a",
-        },
+        headers=headers("tenant-a"),
     )
 
     assert response.status_code == 200
@@ -568,8 +559,8 @@ def test_invalid_tenant(
 
     assert_error(
         response,
-        400,
-        "INVALID_TENANT",
+        401,
+        "UNAUTHORIZED",
     )
 
 
@@ -580,8 +571,8 @@ def test_missing_tenant_header(
 
     assert_error(
         response,
-        422,
-        "VALIDATION_ERROR",
+        401,
+        "UNAUTHORIZED",
     )
 
 

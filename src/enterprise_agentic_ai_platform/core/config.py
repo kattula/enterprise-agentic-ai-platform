@@ -8,6 +8,10 @@ RetrievalMode = Literal["dense", "sparse", "hybrid", "hybrid_rerank"]
 
 
 class Settings(BaseSettings):
+    jwt_secret: SecretStr | None = None
+    jwt_issuer: str = Field("platform-local", pattern=r"\S")
+    jwt_audience: str = Field("platform-api", pattern=r"\S")
+    max_query_length: int = Field(4096, gt=0, le=4096)
     app_name: str = "Enterprise Agentic AI Platform"
 
     embedding_model: Literal["BAAI/bge-small-en-v1.5"] = Field(

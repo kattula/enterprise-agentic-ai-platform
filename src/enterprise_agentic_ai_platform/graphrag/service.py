@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from time import perf_counter
 
+from ..core.guardrails import check_query
+from ..core.identity import AuthenticatedTenantContext
 from ..retrieval.contracts import Retriever
 from .context_builder import build_context
 from .entity_linker import EntityLinker
@@ -16,13 +18,22 @@ class GraphRAGService:
     vector_retriever: Retriever
     graph_retriever: GraphRetriever
 
+    def query_authenticated(
+        self,
+        query: str,
+        *,
+        context: AuthenticatedTenantContext,
+        top_k: int = 10,
+        max_hops: int = 3,
+    ) -> GraphRAGResult:
+        return self.query(query, context.tenant_id, top_k, max_hops)
+
     def query(
         self, query: str, tenant_id: str, top_k: int = 10, max_hops: int = 3
     ) -> GraphRAGResult:
         started = perf_counter()
         validate_bounds(tenant_id, top_k, max_hops)
-        if not query.strip():
-            raise ValueError("Blank query")
+        check_query(query)
         linked = self.entity_linker.link(query, tenant_id)
         hits = self.vector_retriever.retrieve(tenant_id, query, top_k)
         if any(hit.chunk.tenant_id != tenant_id for hit in hits):

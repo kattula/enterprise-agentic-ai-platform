@@ -1,5 +1,6 @@
 from typing import Literal, TypedDict
 
+from ..core.guardrails import check_query
 from ..ingestion.storage.local import validate_tenant_id
 from ..rag.service import Citation
 
@@ -32,4 +33,5 @@ def validate_input(request: AgentInput) -> str:
     query = request.get("query")
     if not isinstance(query, str) or len(query) > 4096 or not query.strip():
         raise ValueError("Expected a nonblank query of at most 4096 characters")
+    check_query(query)
     return query.strip()

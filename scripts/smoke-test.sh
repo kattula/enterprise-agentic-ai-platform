@@ -43,15 +43,15 @@ SAMPLE=$(mktemp --suffix=.txt)
 trap 'rm -f "$SAMPLE"' EXIT
 printf 'Synthetic ingestion smoke %s\n' "$(date +%s%N)" > "$SAMPLE"
 UPLOAD=$(curl -fsS --max-time 30 "$API_PATH" \
-    -H 'X-Tenant-ID: ci-smoke' \
+    -H "Authorization: Bearer ${SMOKE_TOKEN:?Set SMOKE_TOKEN}" \
     -F "file=@${SAMPLE};type=text/plain")
 DOCUMENT_ID=$(printf '%s' "$UPLOAD" | python3 -c \
     'import json,sys; d=json.load(sys.stdin); assert d["status"]=="completed" and d["chunk_count"]>0; print(d["document_id"])')
 curl -fsS --max-time 10 "$API_PATH/$DOCUMENT_ID/chunks" \
-    -H 'X-Tenant-ID: ci-smoke' | python3 -c \
+    -H "Authorization: Bearer ${SMOKE_TOKEN:?Set SMOKE_TOKEN}" | python3 -c \
     'import json,sys; assert json.load(sys.stdin)["items"]'
 DUPLICATE=$(curl -fsS --max-time 30 "$API_PATH" \
-    -H 'X-Tenant-ID: ci-smoke' \
+    -H "Authorization: Bearer ${SMOKE_TOKEN:?Set SMOKE_TOKEN}" \
     -F "file=@${SAMPLE};type=text/plain")
 printf '%s' "$DUPLICATE" | python3 -c \
     'import json,sys; d=json.load(sys.stdin); assert d["duplicate"] is True and d["document_id"]==sys.argv[1]' "$DOCUMENT_ID"
