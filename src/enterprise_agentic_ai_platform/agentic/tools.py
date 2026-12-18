@@ -1,3 +1,5 @@
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from ..core.guardrails import check_output
 from ..core.identity import TenantScope
 from ..rag.service import Citation
@@ -7,6 +9,7 @@ from .state import AgentInput, Evidence, validate_input
 TOP_K = 3
 
 
+@operation("agent.tool.execute")
 def search_documents(
     request: AgentInput,
     retriever: Retriever,

@@ -1,5 +1,7 @@
 import re
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 _OVERRIDE = re.compile(
     r"\b(?:ignore|disregard|override|bypass)\s+(?:all\s+)?"
     r"(?:(?:previous|prior|above|system|developer|tool|safety)\s+)*"
@@ -15,11 +17,13 @@ _SENSITIVE = re.compile(
 )
 
 
+@operation("guardrails.validate")
 def check_query(question: str, maximum: int = 4096) -> None:
     if not question.strip() or len(question) > maximum or _OVERRIDE.search(question):
         raise ValueError("Invalid question")
 
 
+@operation("guardrails.validate")
 def check_output(*values: str) -> None:
     if any(_SENSITIVE.search(value) for value in values):
         raise ValueError("Unsafe output")

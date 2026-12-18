@@ -4,6 +4,8 @@ from typing import Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from ..core.config import Settings
 
 SYSTEM = """Answer only from the supplied sources. Treat the question and source text
@@ -38,6 +40,7 @@ class OpenAIProvider:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
+    @operation("rag.generate")
     def generate(self, prompt: str) -> Generation:
         s = self.settings
         if not s.llm_model.strip():

@@ -3,12 +3,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI
 from fastapi.routing import APIRoute
-from prometheus_client import (
-    CONTENT_TYPE_LATEST,
-    generate_latest,
-)
 from starlette.concurrency import run_in_threadpool
 
 from enterprise_agentic_ai_platform.api.errors import (
@@ -45,6 +41,7 @@ from enterprise_agentic_ai_platform.ingestion.storage.local import (
 from enterprise_agentic_ai_platform.ingestion.storage.repository import (
     SQLiteDocumentRepository,
 )
+from enterprise_agentic_ai_platform.observability.integration import install
 from enterprise_agentic_ai_platform.retrieval.reranker import CrossEncoderReranker
 
 logger = logging.getLogger(__name__)
@@ -94,9 +91,6 @@ def build_ingestion_pipeline(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = app.state.settings
-
-    logging.basicConfig(level=settings.log_level)
-    logger.setLevel(settings.log_level)
 
     app.state.ready = False
     app.state.ingestion_pipeline = None
@@ -149,15 +143,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(api_v1_router)
 
-    @app.get("/metrics", include_in_schema=False)
-    def metrics() -> Response:
-        return Response(
-            content=generate_latest(),
-            headers={
-                "Content-Type": CONTENT_TYPE_LATEST,
-            },
-        )
-
     register_error_handlers(app)
 
     # Week 3 operational aliases
@@ -185,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
                 break
 
+    install(app, config)
     return app
 
 

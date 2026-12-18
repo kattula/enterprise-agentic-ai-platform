@@ -2,6 +2,8 @@ from bisect import bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from .base import ChunkLimitExceeded
 from .config import ChunkingConfig
 from .factory import ChunkerFactory
@@ -27,6 +29,7 @@ class ChunkSpan:
     section: str | None
 
 
+@operation("ingestion.chunk")
 def chunk_document(
     blocks: Iterable[SourceBlock],
     config: ChunkingConfig | None = None,

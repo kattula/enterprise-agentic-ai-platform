@@ -1,6 +1,9 @@
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from .state import AgentInput, AgentState, Route, validate_input
 
 
+@operation("agent.route")
 def route_query(state: AgentInput) -> AgentState:
     query = validate_input(state)
     direct = query.casefold().rstrip("!?. ") in {

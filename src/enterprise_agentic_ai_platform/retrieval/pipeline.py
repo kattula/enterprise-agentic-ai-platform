@@ -3,6 +3,8 @@ from time import perf_counter
 
 from pydantic import BaseModel
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from ..core.config import RetrievalMode, Settings
 from .contracts import NO_FILTERS, CandidateRetriever, Filters, Hit, validate_request
 from .hybrid import HybridRetriever
@@ -39,6 +41,7 @@ class RetrievalPipeline:
     filters: Filters = NO_FILTERS
     debug: RetrievalDebug = field(init=False)
 
+    @operation("rag.retrieve")
     def retrieve(self, tenant_id: str, question: str, top_k: int) -> list[Hit]:
         validate_request(tenant_id, top_k)
         start = perf_counter()

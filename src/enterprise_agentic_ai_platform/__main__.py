@@ -14,9 +14,11 @@ from enterprise_agentic_ai_platform.core.logging import (
 
 def main() -> None:
     settings = get_settings()
-    configure_logging(settings.log_level)
+    configure_logging(
+        settings.log_level, settings.otel_service_name, settings.log_format
+    )
 
-    logger = logging.getLogger(__name__)
+    logger = logging.getLogger(__package__)
     logger.info("Application foundation initialized")
 
     print(json.dumps(get_health_status(), indent=2))

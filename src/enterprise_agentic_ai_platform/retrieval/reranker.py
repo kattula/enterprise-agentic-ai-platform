@@ -5,6 +5,8 @@ from math import isfinite
 from threading import Lock
 from typing import Any, Protocol
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from ..core.config import Settings
 from .contracts import Hit, Retriever, validate_request
 
@@ -27,6 +29,7 @@ class CrossEncoderReranker:
         self._lock = Lock()
         self._model: Any = None
 
+    @operation("rag.rerank")
     def rerank(
         self, tenant_id: str, question: str, candidates: list[Hit], top_k: int = 5
     ) -> list[Hit]:

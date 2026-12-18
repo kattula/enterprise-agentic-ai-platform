@@ -8,6 +8,15 @@ RetrievalMode = Literal["dense", "sparse", "hybrid", "hybrid_rerank"]
 
 
 class Settings(BaseSettings):
+    observability_enabled: bool = Field(True, validation_alias="observability_enabled")
+    otel_service_name: str = Field(
+        "enterprise-agentic-ai-platform", validation_alias="otel_service_name"
+    )
+    otel_exporter_otlp_traces_endpoint: str = Field(
+        "", validation_alias="otel_exporter_otlp_traces_endpoint"
+    )
+    metrics_enabled: bool = Field(True, validation_alias="metrics_enabled")
+    log_format: Literal["json", "text"] = Field("json", validation_alias="log_format")
     jwt_secret: SecretStr | None = None
     jwt_issuer: str = Field("platform-local", pattern=r"\S")
     jwt_audience: str = Field("platform-api", pattern=r"\S")
