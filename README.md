@@ -4,8 +4,6 @@
 
 A production-oriented enterprise AI engineering reference implementation covering the complete lifecycle of Retrieval-Augmented Generation, GraphRAG, Agentic AI, LLM evaluation, LLMOps, GPU inference and cloud-native deployment.
 
-Implemented through [Week 6 retrieval evaluation](docs/architecture/evaluation-framework.md).
-
 ## Project Objective
 
 Build a modular, scalable and observable AI platform that demonstrates how enterprise GenAI systems can be designed, implemented, evaluated, secured and operationalized.
@@ -465,6 +463,8 @@ baseline path. Give distinct hardware environments distinct labels.
 Live timing gates default off. Any scope violation fails the evaluation.
 Only promote reviewed passing runs with compatible data and settings.
 
+See the [Week 6 retrieval evaluation architecture](docs/architecture/evaluation-framework.md).
+
 ## Week 7 — Knowledge Graph
 
 Rule-based entity extraction and relationship extraction feed tenant-aware
@@ -494,6 +494,16 @@ With the Week 7 seed and Week 4 Qdrant collection ready, run
 `uv run --locked python scripts/demo_graphrag.py`.
 The [GraphRAG architecture](docs/architecture/graphrag.md) covers setup,
 ranking and the graph-only result when the demo tenant has no vector hits.
+
+## Week 9 — Agentic AI orchestration
+
+The internal LangGraph service answers greetings directly and searches tenant
+documents once for other questions. It returns cited excerpts, tool-call counts
+and a separate retrieval error status. No LLM credentials are required.
+
+Run the offline demo with `uv run --locked python examples/week09_agent_demo.py`.
+See [agentic orchestration](docs/architecture/agentic-orchestration.md) for
+the workflow, trusted tenant integration and tests.
 
 ## Author
 

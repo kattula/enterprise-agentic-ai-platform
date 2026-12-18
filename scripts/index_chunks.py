@@ -1,14 +1,13 @@
 import argparse
 from contextlib import closing
 
-from qdrant_client import QdrantClient
-
 from enterprise_agentic_ai_platform.core.config import get_settings
 from enterprise_agentic_ai_platform.embeddings.sentence_transformer import (
     SentenceTransformerEmbeddingProvider,
 )
 from enterprise_agentic_ai_platform.ingestion.storage import SQLiteDocumentRepository
 from enterprise_agentic_ai_platform.retrieval.indexer import index_completed
+from enterprise_agentic_ai_platform.retrieval.vector import configured_client
 
 
 def main() -> None:
@@ -19,9 +18,7 @@ def main() -> None:
     db = s.ingestion_data_dir / "ingestion.db"
     if not db.is_file():
         parser.error("Missing ingestion.db. Upload documents first.")
-    with closing(
-        QdrantClient(url=s.qdrant_url, timeout=s.qdrant_timeout_seconds)
-    ) as client:
+    with closing(configured_client(s)) as client:
         count = index_completed(
             SQLiteDocumentRepository(db),
             client,
