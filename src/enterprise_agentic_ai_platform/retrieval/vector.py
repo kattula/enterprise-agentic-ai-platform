@@ -105,3 +105,9 @@ class QdrantRetriever:
                     )
                 )
         return hits
+
+
+def configured_client(settings: Settings) -> QdrantClient:
+    return QdrantClient(
+        url=settings.qdrant_url, timeout=settings.qdrant_timeout_seconds
+    )
