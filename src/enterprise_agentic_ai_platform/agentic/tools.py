@@ -1,3 +1,5 @@
+from ..core.guardrails import check_output
+from ..core.identity import TenantScope
 from ..rag.service import Citation
 from ..retrieval.contracts import Retriever
 from .state import AgentInput, Evidence, validate_input
@@ -5,9 +7,16 @@ from .state import AgentInput, Evidence, validate_input
 TOP_K = 3
 
 
-def search_documents(request: AgentInput, retriever: Retriever) -> list[Evidence]:
+def search_documents(
+    request: AgentInput,
+    retriever: Retriever,
+    *,
+    context: TenantScope,
+) -> list[Evidence]:
     query = validate_input(request)
-    tenant = request["tenant_id"]
+    tenant = context.tenant_id
+    if tenant != request["tenant_id"]:
+        raise ValueError("Unexpected tool scope")
     hits = retriever.retrieve(tenant, query, TOP_K)
     if len(hits) > TOP_K or any(hit.chunk.tenant_id != tenant for hit in hits):
         raise ValueError("Unexpected retrieval scope")
@@ -20,6 +29,7 @@ def search_documents(request: AgentInput, retriever: Retriever) -> list[Evidence
             or not chunk.chunk_id.strip()
         ):
             continue
+        check_output(chunk.text, chunk.section or "", chunk.chunk_id, chunk.document_id)
         source = Citation(
             document_id=chunk.document_id,
             chunk_id=chunk.chunk_id,

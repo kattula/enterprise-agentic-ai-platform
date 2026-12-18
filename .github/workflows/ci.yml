@@ -69,14 +69,22 @@ jobs:
 
       - name: Start container
         run: |
-          docker run -d \
+          export APP_JWT_SECRET="$(openssl rand -hex 32)"
+          docker run -d -e APP_JWT_SECRET \
             -e APP_ENVIRONMENT=testing \
             --name platform-api-ci \
             -p 127.0.0.1:8000:8000 \
             enterprise-agentic-ai-platform:ci
 
       - name: Run API smoke tests
-        run: bash scripts/smoke-test.sh
+        run: |
+          SMOKE_TOKEN=$(docker exec platform-api-ci python -c '
+          import jwt, os, time
+          print(jwt.encode(dict(sub="ci", tenant_id="ci-smoke", exp=int(time.time())+300,
+              iss="platform-local", aud="platform-api"), os.environ["APP_JWT_SECRET"], algorithm="HS256"))')
+          echo "::add-mask::$SMOKE_TOKEN"
+          export SMOKE_TOKEN
+          bash scripts/smoke-test.sh
 
       - name: Verify non-root user
         run: |

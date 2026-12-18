@@ -104,6 +104,7 @@ http://localhost:8000/docs
 
 ```bash
 make quality
+# Export SMOKE_TOKEN using docs/architecture/security-guardrails.md first.
 make smoke
 ```
 
@@ -246,9 +247,11 @@ The platform provides a framework-independent document ingestion pipeline expose
 
 ### Example Upload
 
+Set `TOKEN` using the [local verification instructions](docs/architecture/security-guardrails.md#local-verification).
+
 ```bash
 curl -X POST "http://localhost:8000/api/v1/documents" \
-  -H "X-Tenant-ID: tenant-demo" \
+  -H "Authorization: Bearer $TOKEN" \
   -F "file=@tests/fixtures/documents/sample.pdf" \
   -F "chunking_strategy=recursive"
 ```
@@ -277,7 +280,7 @@ uv run pytest tests/integration/test_documents_api.py -v
 
 ### Security and Deployment Scope
 
-The current implementation is a single-host development architecture. The `X-Tenant-ID` header demonstrates tenant-scoped data access but does not provide authentication or authorization.
+The single-host API requires a verified tenant JWT for document and query operations.
 
 Production deployment requires verified tenant identity, authorization policies, request limits, parser isolation, malware scanning, distributed ingestion processing and enterprise storage services.
 
@@ -319,7 +322,7 @@ Designed as a local reference implementation. OCR, production authentication, di
 
 ## Week 4 — Vector RAG
 
-Use Python 3.12, uv and Docker Compose. Run Qdrant in Docker and the API and indexer on the host so they share SQLite. Use synthetic data only. **Anyone can select a tenant with X-Tenant-ID in development or testing.** Staging and production deny document and query operations until authenticated tenant resolution is implemented.
+Use Python 3.12, uv and Docker Compose. Run Qdrant in Docker and the API and indexer on the host so they share SQLite. Use synthetic data only. Follow the [Week 10 token setup](docs/architecture/security-guardrails.md#local-verification) for the week4-demo tenant before starting the API.
 
 Start in the repository root. If you already have a .env, review it against .env.example and set APP_ENVIRONMENT=development and LLM_PROVIDER=fake locally. Keep your existing secrets private.
 
@@ -336,7 +339,7 @@ In a second terminal from the same directory, run the demo after Qdrant is ready
 ```bash
 bash scripts/demo_rag.sh
 curl -fsS http://127.0.0.1:8000/api/v1/query \
-  -H 'X-Tenant-ID: week4-demo' \
+  -H "Authorization: Bearer $TOKEN" \
   --json '{"question":"What is the Alder Works emissions target?","top_k":1}'
 ```
 
@@ -381,13 +384,12 @@ flowchart LR
   if loading or inference fails.
 
 After the Week 4 demo, run the indexer again to populate the SQLite token
-cache, then try a hybrid query. The development header selects a demo tenant.
-Staging and production still reject it.
+cache, then try a hybrid query. Use a current week4-demo token.
 
 ```bash
 uv run --locked python scripts/index_chunks.py --tenant week4-demo
 curl -fsS http://127.0.0.1:8000/api/v1/query \
-  -H 'X-Tenant-ID: week4-demo' \
+  -H "Authorization: Bearer $TOKEN" \
   --json '{"question":"Alder Works emissions target","retrieval_mode":"hybrid","retrieval_debug":true}'
 ```
 
@@ -504,6 +506,17 @@ and a separate retrieval error status. No LLM credentials are required.
 Run the offline demo with `uv run --locked python examples/week09_agent_demo.py`.
 See [agentic orchestration](docs/architecture/agentic-orchestration.md) for
 the workflow, trusted tenant integration and tests.
+
+## Week 10 — Security, tenant isolation and guardrails
+
+Document and query routes require HS256 bearer JWTs in every environment.
+Only verified claims select the tenant. Input checks reject basic instruction
+overrides. Generated citations must refer to the tenant's supplied evidence.
+
+Run `uv run --locked python scripts/security_demo.py` for a disposable
+two-tenant demonstration using SQLite, BM25 and the fake provider.
+See the [architecture and setup](docs/architecture/security-guardrails.md)
+and [threat model and test matrix](docs/security-threat-model.md).
 
 ## Author
 

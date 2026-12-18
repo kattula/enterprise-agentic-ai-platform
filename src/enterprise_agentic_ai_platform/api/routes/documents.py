@@ -10,7 +10,6 @@ from fastapi import (
     Depends,
     File,
     Form,
-    Header,
     Query,
     Request,
     Response,
@@ -28,7 +27,7 @@ from ...ingestion.metrics import (
 )
 from ...ingestion.pipeline import IngestionPipeline
 from ...ingestion.storage import DocumentRecord
-from ...ingestion.storage.local import validate_tenant_id
+from ..auth import TenantDependency
 from ..errors import (
     ApiError,
     get_request_id,
@@ -102,36 +101,9 @@ def get_pipeline(
     return cast(IngestionPipeline, pipeline)
 
 
-def get_tenant(
-    request: Request,
-    tenant_id: Annotated[
-        str,
-        Header(alias="X-Tenant-ID"),
-    ],
-) -> str:
-    if request.app.state.settings.environment not in ("development", "testing"):
-        raise ApiError(403, "TENANT_AUTH_REQUIRED", "Authenticated tenant required.")
-    try:
-        validate_tenant_id(tenant_id)
-
-    except ValueError as error:
-        raise ApiError(
-            400,
-            "INVALID_TENANT",
-            "Invalid tenant identifier.",
-        ) from error
-
-    return tenant_id
-
-
 PipelineDependency = Annotated[
     IngestionPipeline,
     Depends(get_pipeline),
-]
-
-TenantDependency = Annotated[
-    str,
-    Depends(get_tenant),
 ]
 
 
@@ -241,8 +213,8 @@ def to_document_response(
 def upload_document(
     request: Request,
     response: Response,
+    context: TenantDependency,
     pipeline: PipelineDependency,
-    tenant_id: TenantDependency,
     file: Annotated[UploadFile, File()],
     chunking_strategy: Annotated[
         StrategyName | None,
@@ -288,7 +260,7 @@ def upload_document(
                 )
 
             result = pipeline.ingest(
-                tenant_id=tenant_id,
+                tenant_id=context.tenant_id,
                 filename=file.filename or "",
                 content_type=content_type,
                 content=content,
@@ -375,8 +347,8 @@ def upload_document(
 )
 def list_documents(
     request: Request,
+    context: TenantDependency,
     pipeline: PipelineDependency,
-    tenant_id: TenantDependency,
     limit: Annotated[
         int,
         Query(ge=1, le=100),
@@ -388,7 +360,7 @@ def list_documents(
 ) -> PaginatedResponse[DocumentResponse]:
     with map_api_errors(request):
         records = pipeline.list_documents(
-            tenant_id,
+            context.tenant_id,
             limit=limit + 1,
             offset=offset,
         )
@@ -417,12 +389,12 @@ def list_documents(
 def get_document(
     request: Request,
     document_id: UUID,
+    context: TenantDependency,
     pipeline: PipelineDependency,
-    tenant_id: TenantDependency,
 ) -> DocumentResponse:
     with map_api_errors(request):
         record = pipeline.get_document(
-            tenant_id,
+            context.tenant_id,
             str(document_id),
         )
 
@@ -432,7 +404,7 @@ def get_document(
         # processing statistics in metadata_json.
         if document.status == "completed" and document.chunk_count is None:
             document.chunk_count = pipeline.repository.count_chunks(
-                tenant_id,
+                context.tenant_id,
                 str(document_id),
             )
 
@@ -452,8 +424,8 @@ def get_document(
 def list_document_chunks(
     request: Request,
     document_id: UUID,
+    context: TenantDependency,
     pipeline: PipelineDependency,
-    tenant_id: TenantDependency,
     limit: Annotated[
         int,
         Query(ge=1, le=200),
@@ -465,7 +437,7 @@ def list_document_chunks(
 ) -> PaginatedResponse[ChunkResponse]:
     with map_api_errors(request):
         records = pipeline.list_chunks(
-            tenant_id,
+            context.tenant_id,
             str(document_id),
             limit=limit + 1,
             offset=offset,

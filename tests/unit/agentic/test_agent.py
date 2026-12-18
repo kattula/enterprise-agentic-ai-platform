@@ -9,6 +9,7 @@ from enterprise_agentic_ai_platform.agentic import (
     AgentState,
     build_graph,
 )
+from enterprise_agentic_ai_platform.core.identity import TenantScope
 from enterprise_agentic_ai_platform.ingestion.storage import ChunkRecord
 from enterprise_agentic_ai_platform.retrieval.contracts import Hit, Retriever
 
@@ -36,7 +37,12 @@ def test_edges_and_state() -> None:
     backend.retrieve.return_value = [hit()]
     graph = build_graph(backend)
     request = AgentInput(query=" Hello, explain GraphRAG ", tenant_id="a")
-    assert [list(event) for event in graph.stream(request, stream_mode="updates")] == [
+    assert [
+        list(event)
+        for event in graph.stream(
+            request, context=TenantScope("a"), stream_mode="updates"
+        )
+    ] == [
         ["router"],
         ["search"],
         ["respond"],

@@ -14,7 +14,12 @@ Keep IDs out of the answer text. If evidence is insufficient, return
 
 
 class Generation(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        revalidate_instances="always",
+        strict=True,
+        str_strip_whitespace=True,
+    )
     answer: str
     citations: list[str] = Field(max_length=100)
 

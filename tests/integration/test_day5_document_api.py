@@ -6,8 +6,9 @@ from fastapi.testclient import TestClient
 
 from enterprise_agentic_ai_platform.api.app import create_app
 from enterprise_agentic_ai_platform.core.config import Settings
+from tests.tokens import headers
 
-HEADERS = {"X-Tenant-ID": "tenant-demo"}
+HEADERS = headers("tenant-demo")
 
 
 @pytest.fixture
@@ -158,7 +159,7 @@ def test_tenant_isolation(
 
     document_id = response.json()["document_id"]
 
-    other_tenant = {"X-Tenant-ID": "tenant-other"}
+    other_tenant = headers("tenant-other")
 
     detail = client.get(
         f"{endpoint}/{document_id}",
@@ -194,4 +195,4 @@ def test_missing_tenant(
 ) -> None:
     response = client.get(endpoint)
 
-    assert response.status_code in (400, 422)
+    assert response.status_code == 401

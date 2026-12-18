@@ -8,6 +8,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ResponseHandlingException
 
 from ...core.config import RetrievalMode, Settings
+from ...core.guardrails import check_query
 from ...embeddings.sentence_transformer import (
     SentenceTransformerEmbeddingProvider,
     TokenLimitExceeded,
@@ -17,8 +18,8 @@ from ...rag.service import Answer, GenerationError, query
 from ...retrieval.bm25 import BM25Retriever
 from ...retrieval.pipeline import RetrievalDebug, RetrievalPipeline
 from ...retrieval.vector import Filters, QdrantRetriever
+from ..auth import TenantDependency
 from ..errors import ApiError
-from .documents import TenantDependency
 
 router = APIRouter(tags=["Query"])
 
@@ -48,9 +49,13 @@ def ask(
     body: QueryRequest,
     request: Request,
     response: Response,
-    tenant_id: TenantDependency,
+    context: TenantDependency,
 ) -> QueryAnswer:
     s: Settings = request.app.state.settings
+    try:
+        check_query(body.question, s.max_query_length)
+    except ValueError:
+        raise ApiError(422, "INVALID_QUERY", "Invalid question.") from None
     k = body.top_k or s.rag_top_k
     if k > s.rag_max_top_k:
         raise ApiError(422, "INVALID_TOP_K", "Requested too many results.")
@@ -80,7 +85,7 @@ def ask(
                 request.app.state.reranker,
                 body.filters,
             )
-            answer = query(tenant_id, body.question, k, retriever, provider, s)
+            answer = query(context.tenant_id, body.question, k, retriever, provider, s)
             response.headers["X-Reranker-Status"] = retriever.debug.reranker_status
             return QueryAnswer(
                 answer=answer.answer,

@@ -12,9 +12,10 @@ from enterprise_agentic_ai_platform.embeddings.sentence_transformer import (
 )
 from enterprise_agentic_ai_platform.ingestion.storage import ChunkRecord
 from enterprise_agentic_ai_platform.retrieval.vector import Hit
+from tests.tokens import headers
 
 URL = "/api/v1/query"
-HEADERS = {"X-Tenant-ID": "demo"}
+HEADERS = headers("demo")
 BODY = {"question": "target?"}
 MODULE = "enterprise_agentic_ai_platform.api.routes.query"
 
@@ -32,7 +33,7 @@ def test_query(tmp_path: Path) -> None:
         patch(MODULE + ".embeddings"),
         patch(MODULE + ".QdrantRetriever.retrieve") as retrieve,
     ):
-        assert c.post(URL, json=BODY).status_code == 422
+        assert c.post(URL, json=BODY).status_code == 401
         for body in (
             {"question": " "},
             {**BODY, "tenant_id": "x"},
@@ -85,8 +86,13 @@ def test_production(tmp_path: Path) -> None:
             )
         )
     ) as c:
-        assert c.post(URL, headers=HEADERS, json=BODY).status_code == 403
-        assert c.get("/api/v1/documents", headers=HEADERS).status_code == 403
+        assert (
+            c.post(URL, headers={"X-Tenant-ID": "demo"}, json=BODY).status_code == 401
+        )
+        assert (
+            c.get("/api/v1/documents", headers={"X-Tenant-ID": "demo"}).status_code
+            == 401
+        )
 
 
 def test_reranked_query(tmp_path: Path) -> None:

@@ -85,6 +85,8 @@ class RerankedRetriever:
             question,
             min(self.settings.fused_top_k, self.settings.reranker_max_candidates),
         )
+        if any(hit.chunk.tenant_id != tenant_id for hit in candidates):
+            raise ValueError("Unexpected candidate tenant")
         if not candidates:
             self.status = "empty"
             return []
@@ -97,5 +99,7 @@ class RerankedRetriever:
             logger.warning("Cross-encoder unavailable, falling back to RRF order")
             self.status = "fallback"
             return candidates[:top_k]
+        if any(hit.chunk not in [c.chunk for c in candidates] for hit in hits):
+            raise ValueError("Unexpected reranked chunk")
         self.status = "reranked"
         return hits

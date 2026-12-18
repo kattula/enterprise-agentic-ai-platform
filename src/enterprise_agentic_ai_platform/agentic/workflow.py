@@ -1,6 +1,8 @@
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 
+from ..core.identity import TenantScope
 from ..retrieval.contracts import Retriever
 from .router import choose_route, route_query
 from .state import AgentInput, AgentState
@@ -24,16 +26,20 @@ def respond(state: AgentState) -> dict[str, str]:
 
 def build_graph(
     retriever: Retriever,
-) -> CompiledStateGraph[AgentState, None, AgentInput, AgentState]:
-    def retrieve(state: AgentState) -> dict[str, object]:
+) -> CompiledStateGraph[AgentState, TenantScope, AgentInput, AgentState]:
+    def retrieve(state: AgentState, runtime: Runtime[TenantScope]) -> dict[str, object]:
         try:
-            evidence = search_documents(state, retriever)
+            if runtime.context is None:
+                raise ValueError("Missing tenant scope")
+            evidence = search_documents(state, retriever, context=runtime.context)
         except Exception:
             # Backend exceptions may include document contents or credentials.
             return {"evidence": [], "tool_calls": 1, "error": "retrieval_failed"}
         return {"evidence": evidence, "tool_calls": 1}
 
-    builder = StateGraph(AgentState, input_schema=AgentInput)
+    builder = StateGraph(
+        AgentState, input_schema=AgentInput, context_schema=TenantScope
+    )
     builder.add_node("router", route_query, input_schema=AgentInput)
     builder.add_node("search", retrieve)
     builder.add_node("respond", respond)

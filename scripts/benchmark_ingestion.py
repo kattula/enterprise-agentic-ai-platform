@@ -4,9 +4,11 @@ import argparse
 import math
 import os
 import platform
+import secrets
 import sqlite3
 import subprocess
 import sys
+import time
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,7 +17,9 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
+import jwt
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from enterprise_agentic_ai_platform.api.app import create_app
 from enterprise_agentic_ai_platform.core.config import Settings
@@ -25,7 +29,6 @@ from enterprise_agentic_ai_platform.ingestion.chunking import (
 )
 
 TENANT = "benchmark-tenant"
-HEADERS = {"X-Tenant-ID": TENANT}
 Payload = tuple[str, str, bytes]
 Sample = tuple[float, int, int, bool]
 
@@ -105,7 +108,7 @@ def upload(
 ) -> tuple[Sample, str]:
     name, mime, raw = doc
     started = perf_counter()
-    response = client.post(route, headers=HEADERS, files={"file": (name, raw, mime)})
+    response = client.post(route, files={"file": (name, raw, mime)})
     elapsed = (perf_counter() - started) * 1000
     expected = 200 if duplicate else 201
     if response.status_code != expected:
@@ -207,11 +210,24 @@ def run(repeats: int) -> str:
     prefix = uuid4().hex[:12]
     with TemporaryDirectory(prefix="ingestion-bench-") as tmp:
         root = Path(tmp)
-        settings = Settings(ingestion_data_dir=root)
+        key = secrets.token_hex(32)
+        settings = Settings(ingestion_data_dir=root, jwt_secret=SecretStr(key))
         if settings.ingestion_data_dir.resolve() != root.resolve():
             raise RuntimeError("Benchmark must use its own temporary data directory")
         t = perf_counter()
         with TestClient(create_app(settings)) as client:
+            token = jwt.encode(
+                dict(
+                    sub="benchmark",
+                    tenant_id=TENANT,
+                    exp=int(time.time()) + 3600,
+                    iss=settings.jwt_issuer,
+                    aud=settings.jwt_audience,
+                ),
+                key,
+                algorithm="HS256",
+            )
+            client.headers["Authorization"] = f"Bearer {token}"
             startup.append((perf_counter() - t) * 1000)
             route = endpoint(client)
             first, _ = upload(client, route, payload("small", prefix + "-first"))
