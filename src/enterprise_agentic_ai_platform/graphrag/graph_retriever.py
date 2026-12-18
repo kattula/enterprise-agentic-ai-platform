@@ -1,5 +1,7 @@
 from typing import Protocol
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from ..knowledge_graph.models import GraphPath
 from ..retrieval.contracts import validate_request
 from .models import GraphEvidence, LinkedEntity
@@ -21,6 +23,7 @@ class GraphRetriever:
     def __init__(self, repository: PathReader) -> None:
         self.repository = repository
 
+    @operation("graph.retrieve")
     def retrieve(
         self,
         linked_entities: list[LinkedEntity],

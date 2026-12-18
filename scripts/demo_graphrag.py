@@ -1,8 +1,8 @@
 from contextlib import closing
 from pprint import pprint
+from typing import TYPE_CHECKING
 
 from neo4j.exceptions import DriverError, Neo4jError
-from seed_knowledge_graph import TENANT
 
 from enterprise_agentic_ai_platform.core.config import get_settings
 from enterprise_agentic_ai_platform.embeddings.sentence_transformer import (
@@ -20,6 +20,11 @@ from enterprise_agentic_ai_platform.retrieval.vector import (
     QdrantRetriever,
     configured_client,
 )
+
+if TYPE_CHECKING or __package__:
+    from scripts.seed_knowledge_graph import TENANT
+else:
+    from seed_knowledge_graph import TENANT
 
 QUERY = "How is Acme Bank connected to Enterprise AI Workloads?"
 EXPECTED = ["Acme Bank", "RAG", "Azure", "Enterprise AI Workloads"]

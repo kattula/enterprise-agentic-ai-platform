@@ -532,3 +532,10 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 
 Apache License 2.0.
 
+
+## Week 11 — Observability and OpenTelemetry
+
+Run `scripts/run-local.sh`, then `scripts/smoke_observability.sh` in another terminal.
+The existing API returns correlation IDs, emits structured logs and exposes HTTP
+and ingestion metrics at `/metrics`. See the [observability guide](docs/architecture/observability.md)
+for Jaeger setup, trace examples and production access controls.

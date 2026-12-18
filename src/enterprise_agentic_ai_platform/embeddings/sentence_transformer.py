@@ -1,6 +1,8 @@
 from importlib import import_module
 from typing import cast
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 MODEL = "BAAI/bge-small-en-v1.5"
 PREFIX = "Represent this sentence for searching relevant passages: "
 
@@ -23,6 +25,7 @@ class SentenceTransformerEmbeddingProvider:
     def dimension(self) -> int:
         return int(self.model.get_embedding_dimension())
 
+    @operation("rag.embed")
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         ids = self.model.tokenizer(texts, truncation=False, verbose=False)["input_ids"]
         if any(len(row) > self.model.max_seq_length for row in ids):

@@ -1,5 +1,7 @@
 from collections.abc import Callable
 
+from enterprise_agentic_ai_platform.observability.tracing import operation
+
 from .chunking import SourceBlock
 from .parsers.registry import PARSERS
 from .service import Parser
@@ -9,6 +11,7 @@ from .storage.local import SUPPORTED_CONTENT_TYPES
 def create_parser_adapter(
     normalize: Callable[[str], str],
 ) -> Parser:
+    @operation("ingestion.parse")
     def parse(
         content: bytes,
         content_type: str,
