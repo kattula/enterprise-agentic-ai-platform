@@ -1,0 +1,10 @@
+# Portfolio examples only. These are not production SLOs.
+candidate:
+  model_id: local-demo
+  prompt: {id: rag-answer, version: 1.0.0}
+  dataset: golden_v1
+  mode: hybrid
+min_samples: 20
+min_recall_at_5: 0.80
+min_mrr: 0.65
+max_p95_latency_ms: 1500

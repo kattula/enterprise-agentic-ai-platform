@@ -1,0 +1,9 @@
+models:
+  - id: local-demo
+    provider: fake
+    model_name: FakeProvider
+    task: rag-answer
+    prompt: {id: rag-answer, version: 1.0.0}
+    generation: {}
+    stage: demo
+    metadata: {purpose: offline}
