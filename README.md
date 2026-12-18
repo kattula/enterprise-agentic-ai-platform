@@ -549,3 +549,15 @@ AI Architecture | Data Science | Generative AI | Agentic AI | AI Engineering Lea
 
 Apache License 2.0.
 
+
+## Week 13 — Model inference architecture
+
+Route authenticated chat requests by profile to vLLM and an independent
+OpenAI-compatible backup. Try a simulated timeout and recovery offline.
+
+```bash
+uv run python -m enterprise_agentic_ai_platform.inference demo --test-mode --simulate primary-timeout
+```
+
+See [Inference architecture](docs/architecture/inference.md) for routing,
+deadlines, security, configuration and optional live use.

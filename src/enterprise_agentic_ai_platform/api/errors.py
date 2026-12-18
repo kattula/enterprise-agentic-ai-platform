@@ -210,9 +210,11 @@ def map_api_errors(
 def is_platform_request(request: Request) -> bool:
     path = request.url.path
 
-    return path in {"/api/v1/documents", "/api/v1/query"} or path.startswith(
-        "/api/v1/documents/"
-    )
+    return path in {
+        "/api/v1/documents",
+        "/api/v1/query",
+        "/api/v1/inference/generate",
+    } or path.startswith("/api/v1/documents/")
 
 
 def register_error_handlers(app: FastAPI) -> None:

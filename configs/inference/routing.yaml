@@ -1,0 +1,21 @@
+providers:
+  primary:
+    kind: vllm
+    base_url_env: VLLM_BASE_URL
+    api_key_env: VLLM_API_KEY
+    models: {fast: VLLM_FAST_MODEL, balanced: VLLM_BALANCED_MODEL, quality: VLLM_QUALITY_MODEL}
+  backup:
+    kind: openai
+    base_url_env: BACKUP_BASE_URL
+    api_key_env: BACKUP_API_KEY
+    models: {fast: BACKUP_FAST_MODEL, balanced: BACKUP_BALANCED_MODEL, quality: BACKUP_QUALITY_MODEL}
+routes:
+  fast: [primary, backup]
+  balanced: [primary, backup]
+  quality: [primary, backup]
+policy:
+  attempt_seconds: 5
+  deadline_seconds: 22
+  attempts: 2
+  backoff_seconds: 0.1
+  fallback_on: [timeout, transient]
