@@ -241,3 +241,22 @@ __marimo__/
 /benchmarks/baselines/*
 !/benchmarks/baselines/fixture_v1.json
 /benchmarks/demo/
+
+# Terraform local data and plans
+**/.terraform/
+*.tfstate*
+*.tfplan*
+tfplan
+*.tfvars
+*.tfvars.json
+crash*.log
+
+# Local performance outputs and private inputs
+/performance/results/
+/performance/private/
+/performance/*.csv
+/performance/*.html
+*_stats.csv
+*_stats_history.csv
+*_exceptions.csv
+*_failures.csv
