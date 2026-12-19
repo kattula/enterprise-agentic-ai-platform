@@ -20,7 +20,7 @@ Build a modular, scalable and observable AI platform that demonstrates how enter
 - GitHub Actions continuous integration
 - Architecture Decision Records
 
-## Planned Platform Capabilities
+## Platform Roadmap
 
 - Advanced context engineering
 - Knowledge graphs and GraphRAG
@@ -29,7 +29,8 @@ Build a modular, scalable and observable AI platform that demonstrates how enter
 - Enterprise guardrails and security
 - Observability and LLMOps
 - Model routing and GPU inference
-- Kubernetes deployment and capacity planning
+- Local Kubernetes deployment and Terraform resource policies
+- Performance testing, capacity planning and cost modelling
 
 ## Getting Started
 
@@ -44,10 +45,12 @@ Execute engineering quality checks using `bash scripts/check.sh`.
 ## Architecture
 
 Architecture documentation and engineering decisions are maintained under `docs/architecture/` and `docs/adr/`.
+The [infrastructure guide](docs/architecture/week14-infrastructure.md) covers API deployment.
+The [performance guide](docs/performance/week15.md) explains local measurements and sizing assumptions.
 
 ## Development Roadmap
 
-The platform is being implemented incrementally through a structured 15-week engineering roadmap.
+The 15-week roadmap concludes with local infrastructure validation and performance engineering.
 
 ## Week 2 — API & Container Foundation
 
@@ -546,6 +549,51 @@ uv run python -m enterprise_agentic_ai_platform.inference demo --test-mode --sim
 See [Inference architecture](docs/architecture/inference.md) for routing,
 deadlines, security, configuration and optional live use.
 
+## Week 14 — Kubernetes and Terraform Infrastructure
+
+Kustomize configures a namespace, ServiceAccount, non-secret ConfigMap,
+non-root API Deployment and ClusterIP Service on port 8000. The pod requests
+250m CPU and 256Mi memory, with limits of 1 CPU and 1Gi. Startup and liveness
+probe `/health/live`. Readiness checks `/health/ready`.
+
+The base autoscaler targets 70% CPU across 1–3 replicas. The local overlay
+keeps one replica with ephemeral storage. Terraform templates manage only
+ResourceQuota and LimitRange. Managed clusters, durable storage and high
+availability remain production work.
+
+With kubectl and PyYAML installed, validate both manifest sets and, when
+Terraform is available, check formatting, initialize providers and validate
+the templates. See the [local kind setup](docs/architecture/week14-infrastructure.md)
+before running the optional cluster smoke check.
+
+```bash
+bash scripts/verify-infra.sh
+bash scripts/verify-infra.sh --smoke  # After deploying to the local kind cluster
+```
+
+## Week 15 — Performance, Cost and Capacity Planning
+
+Locust runs local smoke, baseline and ramp profiles and writes CSV and HTML
+reports. The Markdown summary shows throughput, failures and latency by
+endpoint. Optional peak demand, utilization and pricing inputs produce
+illustrative replica counts and monthly compute and LLM costs.
+
+| Verified local workload | Requests | Failed | RPS | p50 | p95 | p99 |
+|---|---:|---:|---:|---:|---:|---:|
+| Health-only baseline · `GET /health/live` | 578 | 0 | 9.66 | 2 ms | 4 ms | 5 ms |
+| Simulated sparse query · `POST /api/v1/query` | 37 | 0 | 4.20 | 4 ms | 7 ms | 17 ms |
+
+The authenticated query check used an empty tenant and a fake provider.
+Real inference latency and sustainable production capacity remain unmeasured.
+
+Follow the [local API setup](performance/README.md), then run the health
+smoke test and enter the directory printed by the script.
+
+```bash
+scripts/performance/run_smoke.sh
+read -r -p 'Run directory? ' run
+python -m performance.report --csv "$run/load_stats.csv" --output "$run/summary.md"
+```
 
 ## Author
 
