@@ -1,0 +1,32 @@
+name: Infrastructure validation
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - 'scripts/verify-infra.sh'
+      - '.github/workflows/infra-validate.yml'
+  push:
+    paths:
+      - 'infra/**'
+      - 'scripts/verify-infra.sh'
+      - '.github/workflows/infra-validate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.36.1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: python3 -m pip install PyYAML==6.0.3
+      - run: |
+          terraform version
+          scripts/verify-infra.sh
